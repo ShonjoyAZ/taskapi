@@ -14,3 +14,21 @@ store with atomic writes, request logging with durations, ETags, a token bucket
 and a central error envelope — about 1,650 lines of source (JSDoc
 included) and 860 lines of tests.
 
+## Features
+
+- **CRUD + PATCH** for tasks, with auto-incrementing ids that survive restarts.
+- **Validation with two failure modes**: 400 for malformed requests, 422 for
+  well-formed but unusable values, 409 for duplicate titles.
+- **Atomic persistence**: every mutation writes a temp file and renames it over
+  the data file, so a crash cannot truncate your tasks.
+- **Filtering, sorting, pagination**: `?done=&priority=&tag=&q=&sort=&order=&limit=&offset=`.
+- **Conditional GET**: strong `ETag` on every GET, `304 Not Modified` when
+  `If-None-Match` matches.
+- **Request plumbing**: correlation ids (incoming `x-request-id` is echoed),
+  JSON-lines request logs with durations, localhost-only CORS, `HEAD` support.
+- **Safety rails**: 64 KiB body limit, in-memory token bucket per client,
+  graceful shutdown on `SIGINT`/`SIGTERM`, generic 500s that never leak stacks.
+- **OpenAPI 3.1** description in [`openapi.yaml`](openapi.yaml) and a
+  copy-pasteable curl cookbook in [`examples/curl.md`](examples/curl.md).
+- **Zero dependencies**: `npm install` is not part of the workflow.
+
