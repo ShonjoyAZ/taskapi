@@ -32,3 +32,32 @@ included) and 860 lines of tests.
   copy-pasteable curl cookbook in [`examples/curl.md`](examples/curl.md).
 - **Zero dependencies**: `npm install` is not part of the workflow.
 
+## Endpoints
+
+| Method | Path | Purpose | Success | Notes |
+|--------|------|---------|---------|-------|
+| `GET` | `/health` | Liveness + task count | `200` | `{status, tasks, uptimeSeconds}` |
+| `GET` | `/tasks` | List tasks | `200` | filters, sort, pagination, `ETag` |
+| `POST` | `/tasks` | Create a task | `201` | `Location: /tasks/{id}`, `title` required |
+| `GET` | `/tasks/{id}` | Fetch one task | `200` | `ETag`, `304` on match |
+| `PUT` | `/tasks/{id}` | Replace a task | `200` | omitted optional fields reset |
+| `PATCH` | `/tasks/{id}` | Partial update | `200` | empty body is a `400` |
+| `DELETE` | `/tasks/{id}` | Delete a task | `204` | no body |
+
+Query parameters for `GET /tasks`:
+
+| Parameter | Values | Default |
+|-----------|--------|---------|
+| `done` | `true`, `false` | all |
+| `priority` | `low`, `medium`, `high` | all |
+| `tag` | any tag string | all |
+| `q` | substring of title or description | none |
+| `sort` | `id`, `title`, `priority`, `done`, `dueDate`, `createdAt`, `updatedAt` | `createdAt` |
+| `order` | `asc`, `desc` | `desc` |
+| `limit` | `1..100` | `20` |
+| `offset` | `>= 0` | `0` |
+
+Error codes: `bad_request` (400), `not_found` (404), `method_not_allowed` (405),
+`conflict` (409), `payload_too_large` (413), `validation_failed` (422),
+`too_many_requests` (429), `internal_error` (500).
+
