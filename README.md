@@ -61,3 +61,53 @@ Error codes: `bad_request` (400), `not_found` (404), `method_not_allowed` (405),
 `conflict` (409), `payload_too_large` (413), `validation_failed` (422),
 `too_many_requests` (429), `internal_error` (500).
 
+## Quickstart
+
+No install step: there are no dependencies to fetch.
+
+```bash
+git clone https://github.com/ShonjoyAZ/taskapi.git
+cd taskapi
+npm test          # 55 tests, no network, no install
+npm start         # http://127.0.0.1:3000
+```
+
+```
+{"time":"2026-11-30T13:07:21.220Z","level":"info","message":"taskapi listening","url":"http://127.0.0.1:3000","version":"0.9.0","dataFile":"/path/to/taskapi/data/tasks.json"}
+```
+
+Create your first task:
+
+```bash
+curl -s -X POST http://127.0.0.1:3000/tasks \
+  -H 'content-type: application/json' \
+  -d '{"title":"Write the release notes","description":"Summarise the 0.9.0 changes","priority":"high","tags":["release","docs"],"dueDate":"2026-12-01"}'
+```
+
+```
+HTTP/1.1 201 Created
+x-request-id: 5c6dd666-c361-4cb5-a381-1eb5508718ab
+location: /tasks/1
+content-length: 244
+
+{"id":1,"title":"Write the release notes","description":"Summarise the 0.9.0 changes","done":false,"priority":"high","tags":["release","docs"],"dueDate":"2026-12-01","createdAt":"2026-11-30T13:09:20.553Z","updatedAt":"2026-11-30T13:09:20.553Z"}
+```
+
+Fetch it back, with the headers that matter:
+
+```bash
+curl -s -i http://127.0.0.1:3000/tasks/1
+```
+
+```
+HTTP/1.1 200 OK
+x-request-id: 720a8e03-ba9b-4998-b529-0cbe16ec7072
+x-ratelimit-remaining: 118
+etag: "Fy38dA21_DnUyEE9QzpmrpkYBmU"
+cache-control: no-cache
+content-type: application/json; charset=utf-8
+content-length: 244
+```
+
+Ids, timestamps and ETags differ between runs; the shapes do not.
+
