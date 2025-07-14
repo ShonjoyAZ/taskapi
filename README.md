@@ -136,3 +136,44 @@ console.log(url);                 // http://127.0.0.1:54321
 await app.close();
 ```
 
+## Examples
+
+List with filtering and sorting:
+
+```bash
+curl -s 'http://127.0.0.1:3000/tasks?priority=high&sort=dueDate&order=asc&limit=2'
+```
+
+```json
+{"items":[{"id":1,"title":"Write the release notes","description":"Summarise the 0.9.0 changes","done":false,"priority":"high","tags":["release","docs"],"dueDate":"2026-12-01","createdAt":"2026-11-30T13:09:20.553Z","updatedAt":"2026-11-30T13:09:20.553Z"}],"total":1,"limit":2,"offset":0}
+```
+
+Patch one field:
+
+```bash
+curl -s -X PATCH http://127.0.0.1:3000/tasks/1 \
+  -H 'content-type: application/json' \
+  -d '{"done":true}'
+```
+
+```json
+{"id":1,"title":"Write the release notes","description":"Summarise the 0.9.0 changes","done":true,"priority":"high","tags":["release","docs"],"dueDate":"2026-12-01","createdAt":"2026-11-30T13:09:20.553Z","updatedAt":"2026-11-30T13:09:20.575Z"}
+```
+
+Every failure looks the same:
+
+```json
+{
+  "error": {
+    "code": "validation_failed",
+    "message": "\"priority\" must be one of low, medium, high, got \"urgent\"",
+    "status": 422,
+    "details": { "field": "priority", "allowed": ["low", "medium", "high"] },
+    "requestId": "b2085072-4808-4808-962a-157de5ecd6e5"
+  }
+}
+```
+
+A full tour of every endpoint, including 304s, 405s, CORS preflights and 429s,
+lives in [`examples/curl.md`](examples/curl.md).
+
