@@ -111,3 +111,28 @@ content-length: 244
 
 Ids, timestamps and ETags differ between runs; the shapes do not.
 
+## Configuration
+
+| Variable | Default | Meaning |
+|----------|---------|---------|
+| `PORT` | `3000` | Listen port (`0` picks a free port) |
+| `HOST` | `127.0.0.1` | Bind address (`0.0.0.0` in Docker) |
+| `TASKAPI_DATA` | `data/tasks.json` | Data file; the directory is created on demand |
+| `TASKAPI_RATE_CAPACITY` | `120` | Tokens per client bucket |
+| `TASKAPI_RATE_REFILL` | `30` | Tokens restored per second |
+
+The same knobs are available programmatically:
+
+```js
+import { createServer } from './src/server.js';
+
+const app = createServer({
+  dataFile: '/tmp/demo/tasks.json',
+  maxBodyBytes: 16 * 1024,
+  rateLimit: { capacity: 10, refillPerSecond: 1 },
+});
+const { url } = await app.listen({ port: 0 });
+console.log(url);                 // http://127.0.0.1:54321
+await app.close();
+```
+
