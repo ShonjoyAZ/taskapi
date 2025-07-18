@@ -177,3 +177,39 @@ Every failure looks the same:
 A full tour of every endpoint, including 304s, 405s, CORS preflights and 429s,
 lives in [`examples/curl.md`](examples/curl.md).
 
+## Design notes
+
+**Router.** `src/router.js` compiles `/tasks/:id` into literal and parameter
+segments and matches segment counts exactly. It distinguishes "no such path"
+(404) from "wrong method" (405) by collecting every route that matches the path
+first, then looking for the method — which also lets it emit a correct `allow`
+header and treat `HEAD` as `GET`.
+
+**Store.** `src/store.js` keeps tasks in a `Map` and persists the whole
+collection as a versioned JSON document. Writes go to a unique temp file first
+and are then renamed over the target, which is atomic on POSIX file systems;
+temp files are cleaned up if the write fails. Ids come from a persisted counter,
+so restarting the process never reuses an id. Filtering happens before sorting,
+sorting before pagination, and `total` reports the post-filter count.
+
+**Validation.** `src/handlers.js` separates *shape* from *meaning*. Wrong types,
+unknown fields and missing required fields are `BadRequest` (400); values that
+parse but cannot be used (empty title, title over 200 characters, unknown
+priority, malformed date, more than 10 tags) are `ValidationFailed` (422).
+Titles are unique ignoring case, which is a state conflict (409).
+
+**Middleware.** `src/middleware.js` exports factories, not global state: each
+call to `rateLimit()` owns its own bucket map, so tests can spin up servers with
+different limits in the same process. The token bucket refills by elapsed time
+and evicts the least recently seen client when the map grows past 5000 entries.
+CORS only answers origins matching `localhost`, `127.0.0.1` or `[::1]`.
+`etagFor()` hashes the exact JSON bytes and `isFresh()` does a weak comparison.
+
+**HTTP details.** Request bodies are capped (64 KiB by default) using the
+declared `content-length` first and a streaming guard second; oversized bodies
+are drained so the client receives a real 413 instead of a reset. GET responses
+carry an ETag; `sendResult()` turns a matching `If-None-Match` into a bare 304.
+Request logs are JSON lines with `requestId`, status and duration in
+milliseconds. `attachGracefulShutdown()` closes the listener, waits for
+in-flight responses and forces an exit after a timeout.
+
