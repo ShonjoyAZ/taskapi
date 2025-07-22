@@ -243,3 +243,28 @@ The suite uses only `node:test` and `node:assert`:
 Run a single file with `node --test tests/store.test.js`, or watch mode with
 `node --test --watch`.
 
+## Project structure
+
+```
+taskapi/
+├── src/
+│   ├── server.js        # http factory, body limit, logging, shutdown, CLI
+│   ├── router.js        # pattern router with 404/405 handling
+│   ├── store.js         # JSON-file store, atomic writes, filter/sort/page
+│   ├── handlers.js      # CRUD + PATCH handlers and validation
+│   ├── middleware.js    # request id, CORS, token bucket, ETag helpers
+│   └── errors.js        # HttpError classes + error -> JSON envelope
+├── tests/
+│   ├── store.test.js
+│   ├── router.test.js
+│   └── api.test.js
+├── examples/
+│   └── curl.md          # every endpoint with real output
+├── openapi.yaml         # OpenAPI 3.1 description
+├── Dockerfile           # node:22-alpine, runs as the "node" user
+├── package.json
+├── CHANGELOG.md
+├── LICENSE
+└── README.md
+```
+
