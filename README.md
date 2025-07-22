@@ -278,3 +278,16 @@ docker run --rm -p 3000:3000 -v taskapi-data:/data taskapi
 The image runs as the unprivileged `node` user, keeps data in the `/data`
 volume and ships a `HEALTHCHECK` that polls `/health`.
 
+## Roadmap
+
+- [x] CRUD + PATCH with validation and consistent error envelopes
+- [x] JSON-file persistence with atomic writes and a persisted id counter
+- [x] Filtering, sorting, pagination
+- [x] ETag/304, request ids, duration logs, CORS, rate limiting
+- [x] Graceful shutdown, OpenAPI 3.1 spec, Dockerfile
+- [x] Integration tests over real HTTP on an ephemeral port
+- [ ] Cursor-based pagination for collections larger than one page
+- [ ] Optimistic concurrency via `If-Match` and a `version` field
+- [ ] Optional SQLite or Postgres adapter behind the same `TaskStore` interface
+- [ ] Structured access-log sampling and metrics endpoint
+
