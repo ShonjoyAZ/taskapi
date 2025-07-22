@@ -268,3 +268,13 @@ taskapi/
 └── README.md
 ```
 
+## Docker
+
+```bash
+docker build -t taskapi .
+docker run --rm -p 3000:3000 -v taskapi-data:/data taskapi
+```
+
+The image runs as the unprivileged `node` user, keeps data in the `/data`
+volume and ships a `HEALTHCHECK` that polls `/health`.
+
