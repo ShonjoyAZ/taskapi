@@ -213,3 +213,33 @@ Request logs are JSON lines with `requestId`, status and duration in
 milliseconds. `attachGracefulShutdown()` closes the listener, waits for
 in-flight responses and forces an exit after a timeout.
 
+## Testing
+
+```bash
+npm test
+```
+
+```
+# tests 55
+# suites 0
+# pass 55
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 389.197864
+```
+
+The suite uses only `node:test` and `node:assert`:
+
+- `tests/store.test.js` — ids, defaults, atomic persistence, reload, filters,
+  sort order across every sortable field, pagination, query validation.
+- `tests/router.test.js` — literal and parameter matching, decoding, 404 vs 405,
+  `allow` headers, `HEAD` fallback, registration errors.
+- `tests/api.test.js` — real HTTP against a server on port 0 with a temp data
+  file: CRUD, PATCH/PUT semantics, 400/404/405/409/413/422/429, ETag/304,
+  HEAD, CORS, request ids, persistence across instances, `readConfig`.
+
+Run a single file with `node --test tests/store.test.js`, or watch mode with
+`node --test --watch`.
+
