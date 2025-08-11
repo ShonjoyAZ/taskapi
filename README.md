@@ -291,3 +291,8 @@ volume and ships a `HEALTHCHECK` that polls `/health`.
 - [ ] Optional SQLite or Postgres adapter behind the same `TaskStore` interface
 - [ ] Structured access-log sampling and metrics endpoint
 
+## License
+
+Released under the MIT License. See [LICENSE](LICENSE) for the full text.
+
+Copyright (c) 2026 Shonjoy
