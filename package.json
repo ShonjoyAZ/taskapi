@@ -1,0 +1,29 @@
+{
+  "name": "taskapi",
+  "version": "0.6.0",
+  "description": "A zero-dependency task REST API built on node:http",
+  "type": "module",
+  "license": "MIT",
+  "author": "Shonjoy",
+  "engines": {
+    "node": ">=22"
+  },
+  "keywords": [
+    "rest-api",
+    "node-http",
+    "zero-dependency",
+    "tasks",
+    "openapi"
+  ],
+  "files": [
+    "src",
+    "openapi.yaml",
+    "examples"
+  ],
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "test": "node --test"
+  },
+  "dependencies": {}
+}
