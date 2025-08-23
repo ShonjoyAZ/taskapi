@@ -1,0 +1,31 @@
+# Logs and runtime output
+*.log
+
+# Environment files
+.env
+.env.*
+!.env.example
+
+# Persisted task data
+data/
+*.tasks.json
+
+# Dependencies (there are none, but keep the guard for local experiments)
+node_modules/
+npm-debug.log*
+
+# Test, coverage and build output
+coverage/
+.nyc_output/
+dist/
+build/
+
+# Editors and OS files
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+
+# Temporary files from the atomic store writes
+*.tmp
