@@ -1,0 +1,633 @@
+openapi: 3.1.0
+info:
+  title: Task API
+  version: 0.9.0
+  summary: A zero-dependency REST API for tasks.
+  description: >
+    Task API stores tasks in a JSON file and exposes them over HTTP. It uses
+    only the Node.js standard library: no framework, no database driver, no
+    runtime dependencies.
+
+    Every response carries an `x-request-id` header. Errors share one envelope
+    shape: `{ "error": { "code", "message", "status", "details?", "requestId" } }`.
+
+    Validation is split in two: 400 means the request is malformed (bad JSON,
+    wrong type, unknown field, missing required field), 422 means the request is
+    well-formed but the values cannot be used (empty title, unknown priority,
+    bad date, too many tags). A duplicate title is 409.
+  license:
+    name: MIT
+    identifier: MIT
+  contact:
+    name: Shonjoy
+    url: https://github.com/ShonjoyAZ
+servers:
+  - url: http://127.0.0.1:3000
+    description: Local development server
+tags:
+  - name: Tasks
+    description: Create, read, update and delete tasks.
+  - name: Meta
+    description: Service health.
+paths:
+  /health:
+    get:
+      tags:
+        - Meta
+      operationId: getHealth
+      summary: Service health
+      description: Returns the service status, the number of stored tasks and the process uptime.
+      responses:
+        '200':
+          description: Service is up.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - status
+                  - tasks
+                  - uptimeSeconds
+                properties:
+                  status:
+                    type: string
+                    const: ok
+                  tasks:
+                    type: integer
+                    minimum: 0
+                  uptimeSeconds:
+                    type: number
+                    minimum: 0
+              example:
+                status: ok
+                tasks: 3
+                uptimeSeconds: 42.117
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /tasks:
+    get:
+      tags:
+        - Tasks
+      operationId: listTasks
+      summary: List tasks
+      description: >
+        Returns a page of tasks. Results are filtered first, then sorted, then
+        paginated; `total` always reports the number of matching tasks before
+        pagination. Successful responses carry an `ETag`; send it back in
+        `If-None-Match` to receive `304 Not Modified`.
+      parameters:
+        - name: done
+          in: query
+          description: Keep only completed (`true`) or open (`false`) tasks.
+          schema:
+            type: boolean
+        - name: priority
+          in: query
+          description: Keep only tasks with this priority.
+          schema:
+            $ref: '#/components/schemas/Priority'
+        - name: tag
+          in: query
+          description: Keep only tasks carrying this tag.
+          schema:
+            type: string
+            minLength: 1
+        - name: q
+          in: query
+          description: Case-insensitive substring match over title and description.
+          schema:
+            type: string
+        - name: sort
+          in: query
+          schema:
+            type: string
+            enum:
+              - id
+              - title
+              - priority
+              - done
+              - dueDate
+              - createdAt
+              - updatedAt
+            default: createdAt
+        - name: order
+          in: query
+          schema:
+            type: string
+            enum:
+              - asc
+              - desc
+            default: desc
+        - name: limit
+          in: query
+          description: Page size. Capped at 100.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+        - name: If-None-Match
+          in: header
+          description: ETag from a previous response; returns 304 when it still matches.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: A page of tasks.
+          headers:
+            ETag:
+              description: Opaque validator for conditional requests.
+              schema:
+                type: string
+            Cache-Control:
+              schema:
+                type: string
+                example: no-cache
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskPage'
+        '304':
+          $ref: '#/components/responses/NotModified'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+    post:
+      tags:
+        - Tasks
+      operationId: createTask
+      summary: Create a task
+      description: >
+        Creates a task and returns it with a `Location` header. `title` is
+        required; everything else has a default. Titles are unique ignoring case.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaskCreate'
+      responses:
+        '201':
+          description: Task created.
+          headers:
+            Location:
+              description: Canonical URL of the new task.
+              schema:
+                type: string
+                example: /tasks/7
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /tasks/{id}:
+    parameters:
+      - $ref: '#/components/parameters/TaskId'
+    get:
+      tags:
+        - Tasks
+      operationId: getTask
+      summary: Fetch one task
+      parameters:
+        - name: If-None-Match
+          in: header
+          description: ETag from a previous response; returns 304 when it still matches.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The task.
+          headers:
+            ETag:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+        '304':
+          $ref: '#/components/responses/NotModified'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+    put:
+      tags:
+        - Tasks
+      operationId: replaceTask
+      summary: Replace a task
+      description: >
+        Replaces every mutable field. Omitted optional fields return to their
+        defaults (`description: ""`, `done: false`, `priority: "medium"`,
+        `tags: []`, `dueDate: null`). `title` is required.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaskCreate'
+      responses:
+        '200':
+          description: The replaced task.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+    patch:
+      tags:
+        - Tasks
+      operationId: updateTask
+      summary: Partially update a task
+      description: >
+        Updates only the fields present in the body. An empty object is a 400:
+        a patch that changes nothing is almost always a client bug.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaskPatch'
+      responses:
+        '200':
+          description: The updated task.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+    delete:
+      tags:
+        - Tasks
+      operationId: deleteTask
+      summary: Delete a task
+      responses:
+        '204':
+          description: Task deleted, no body.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+components:
+  parameters:
+    TaskId:
+      name: id
+      in: path
+      required: true
+      description: Task identifier. Non-numeric values are rejected with 400.
+      schema:
+        type: integer
+        minimum: 1
+        example: 1
+  schemas:
+    Priority:
+      type: string
+      enum:
+        - low
+        - medium
+        - high
+      default: medium
+    Task:
+      type: object
+      required:
+        - id
+        - title
+        - description
+        - done
+        - priority
+        - tags
+        - dueDate
+        - createdAt
+        - updatedAt
+      additionalProperties: false
+      properties:
+        id:
+          type: integer
+          minimum: 1
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        description:
+          type: string
+          maxLength: 2000
+        done:
+          type: boolean
+        priority:
+          $ref: '#/components/schemas/Priority'
+        tags:
+          type: array
+          maxItems: 10
+          items:
+            type: string
+            minLength: 1
+            maxLength: 32
+        dueDate:
+          type:
+            - string
+            - 'null'
+          format: date
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      example:
+        id: 1
+        title: Write the release notes
+        description: Summarise the 0.9.0 changes
+        done: false
+        priority: high
+        tags:
+          - release
+          - docs
+        dueDate: '2026-12-01'
+        createdAt: '2026-11-30T06:30:00.000Z'
+        updatedAt: '2026-11-30T06:30:00.000Z'
+    TaskCreate:
+      type: object
+      required:
+        - title
+      additionalProperties: false
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+          description: Required. Surrounding whitespace is trimmed.
+        description:
+          type: string
+          maxLength: 2000
+          default: ''
+        done:
+          type: boolean
+          default: false
+        priority:
+          $ref: '#/components/schemas/Priority'
+        tags:
+          type: array
+          maxItems: 10
+          items:
+            type: string
+            minLength: 1
+            maxLength: 32
+          default: []
+        dueDate:
+          type:
+            - string
+            - 'null'
+          format: date
+          default: null
+      example:
+        title: Write the release notes
+        priority: high
+        tags:
+          - release
+    TaskPatch:
+      type: object
+      minProperties: 1
+      additionalProperties: false
+      description: Any subset of the mutable task fields.
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        description:
+          type: string
+          maxLength: 2000
+        done:
+          type: boolean
+        priority:
+          $ref: '#/components/schemas/Priority'
+        tags:
+          type: array
+          maxItems: 10
+          items:
+            type: string
+            minLength: 1
+            maxLength: 32
+        dueDate:
+          type:
+            - string
+            - 'null'
+          format: date
+      example:
+        done: true
+    TaskPage:
+      type: object
+      required:
+        - items
+        - total
+        - limit
+        - offset
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Task'
+        total:
+          type: integer
+          minimum: 0
+          description: Number of matching tasks before pagination.
+        limit:
+          type: integer
+          minimum: 1
+        offset:
+          type: integer
+          minimum: 0
+      example:
+        items:
+          - id: 1
+            title: Write the release notes
+            description: ''
+            done: false
+            priority: high
+            tags: []
+            dueDate: null
+            createdAt: '2026-11-30T06:30:00.000Z'
+            updatedAt: '2026-11-30T06:30:00.000Z'
+        total: 1
+        limit: 20
+        offset: 0
+    Error:
+      type: object
+      required:
+        - code
+        - message
+        - status
+      properties:
+        code:
+          type: string
+          description: Stable machine-readable identifier.
+          examples:
+            - bad_request
+        message:
+          type: string
+        status:
+          type: integer
+        details:
+          description: Optional structured context, e.g. the offending field.
+          type: object
+          additionalProperties: true
+        requestId:
+          type: string
+          description: Correlation id, also returned in the `x-request-id` header.
+    ErrorEnvelope:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          $ref: '#/components/schemas/Error'
+      example:
+        error:
+          code: validation_failed
+          message: '"priority" must be one of low, medium, high, got "urgent"'
+          status: 422
+          details:
+            field: priority
+            allowed:
+              - low
+              - medium
+              - high
+          requestId: 6f1d4c9e-1a2b-4c3d-8e9f-0a1b2c3d4e5f
+  responses:
+    BadRequest:
+      description: Malformed request (invalid JSON, wrong type, unknown field, missing title).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+          example:
+            error:
+              code: bad_request
+              message: '"title" is required'
+              status: 400
+              details:
+                field: title
+              requestId: 6f1d4c9e-1a2b-4c3d-8e9f-0a1b2c3d4e5f
+    ValidationFailed:
+      description: Well-formed request whose values cannot be used.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+          example:
+            error:
+              code: validation_failed
+              message: '"title" must not be empty'
+              status: 422
+              details:
+                field: title
+              requestId: 6f1d4c9e-1a2b-4c3d-8e9f-0a1b2c3d4e5f
+    NotFound:
+      description: No task with that id, or no such route.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+          example:
+            error:
+              code: not_found
+              message: Task 42 not found
+              status: 404
+              requestId: 6f1d4c9e-1a2b-4c3d-8e9f-0a1b2c3d4e5f
+    Conflict:
+      description: Another task already uses that title.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+          example:
+            error:
+              code: conflict
+              message: Another task already uses the title "Write the release notes"
+              status: 409
+              details:
+                field: title
+                conflictingTaskId: 1
+              requestId: 6f1d4c9e-1a2b-4c3d-8e9f-0a1b2c3d4e5f
+    PayloadTooLarge:
+      description: Request body exceeded the configured byte limit (64 KiB by default).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+          example:
+            error:
+              code: payload_too_large
+              message: Request body must be at most 65536 bytes
+              status: 413
+              requestId: 6f1d4c9e-1a2b-4c3d-8e9f-0a1b2c3d4e5f
+    TooManyRequests:
+      description: Rate limit exceeded; see the `retry-after` header.
+      headers:
+        Retry-After:
+          description: Seconds to wait before trying again.
+          schema:
+            type: integer
+            minimum: 1
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+          example:
+            error:
+              code: too_many_requests
+              message: Too many requests, slow down
+              status: 429
+              details:
+                retryAfter: 1
+                capacity: 120
+                refillPerSecond: 30
+              requestId: 6f1d4c9e-1a2b-4c3d-8e9f-0a1b2c3d4e5f
+    NotModified:
+      description: The cached representation is still current.
+      headers:
+        ETag:
+          schema:
+            type: string
