@@ -8,3 +8,47 @@
  */
 
 /** Base class for every error this API intentionally returns. */
+export class HttpError extends Error {
+  #code;
+  #details;
+
+  /**
+   * @param {number} status HTTP status code.
+   * @param {string} code Stable string identifier for clients.
+   * @param {string} message Human-readable explanation.
+   * @param {{details?: unknown, headers?: Record<string, string>, cause?: unknown}} [options]
+   */
+  constructor(status, code, message, options = {}) {
+    super(message, options.cause === undefined ? undefined : { cause: options.cause });
+    this.name = new.target.name;
+    this.status = status;
+    this.headers = { ...(options.headers ?? {}) };
+    this.#code = code;
+    this.#details = options.details;
+  }
+
+  get code() {
+    return this.#code;
+  }
+
+  get details() {
+    return this.#details;
+  }
+
+  /**
+   * Render the error as the API's error envelope.
+   * @param {string} [requestId]
+   */
+  toEnvelope(requestId) {
+    const error = {
+      code: this.#code,
+      message: this.message,
+      status: this.status,
+    };
+    if (this.#details !== undefined) error.details = this.#details;
+    if (requestId) error.requestId = requestId;
+    return { error };
+  }
+}
+
+/** 400 - the request is syntactically wrong (bad JSON, wrong types, unknown field). */
