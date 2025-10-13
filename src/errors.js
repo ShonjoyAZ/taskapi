@@ -59,3 +59,10 @@ export class BadRequest extends HttpError {
 }
 
 /** 404 - no route or no task with that id. */
+export class NotFound extends HttpError {
+  constructor(message = 'Resource not found', options = {}) {
+    super(404, 'not_found', message, options);
+  }
+}
+
+/** 405 - the path exists but not for this HTTP method. */
