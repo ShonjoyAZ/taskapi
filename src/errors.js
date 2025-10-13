@@ -52,3 +52,10 @@ export class HttpError extends Error {
 }
 
 /** 400 - the request is syntactically wrong (bad JSON, wrong types, unknown field). */
+export class BadRequest extends HttpError {
+  constructor(message, options = {}) {
+    super(400, 'bad_request', message, options);
+  }
+}
+
+/** 404 - no route or no task with that id. */
