@@ -66,3 +66,14 @@ export class NotFound extends HttpError {
 }
 
 /** 405 - the path exists but not for this HTTP method. */
+export class MethodNotAllowed extends HttpError {
+  constructor(message, options = {}) {
+    const allowed = options.details?.allowed ?? [];
+    super(405, 'method_not_allowed', message, {
+      ...options,
+      headers: { allow: allowed.join(', '), ...(options.headers ?? {}) },
+    });
+  }
+}
+
+/** 409 - the request conflicts with existing state (duplicate title). */
