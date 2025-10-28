@@ -77,3 +77,10 @@ export class MethodNotAllowed extends HttpError {
 }
 
 /** 409 - the request conflicts with existing state (duplicate title). */
+export class Conflict extends HttpError {
+  constructor(message, options = {}) {
+    super(409, 'conflict', message, options);
+  }
+}
+
+/** 413 - the request body is larger than the configured limit. */
