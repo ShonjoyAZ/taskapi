@@ -84,3 +84,10 @@ export class Conflict extends HttpError {
 }
 
 /** 413 - the request body is larger than the configured limit. */
+export class PayloadTooLarge extends HttpError {
+  constructor(message = 'Request body is too large', options = {}) {
+    super(413, 'payload_too_large', message, options);
+  }
+}
+
+/** 422 - the body parses and has the right types, but the values are not usable. */
