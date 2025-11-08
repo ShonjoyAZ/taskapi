@@ -91,3 +91,10 @@ export class PayloadTooLarge extends HttpError {
 }
 
 /** 422 - the body parses and has the right types, but the values are not usable. */
+export class ValidationFailed extends HttpError {
+  constructor(message, options = {}) {
+    super(422, 'validation_failed', message, options);
+  }
+}
+
+/** 429 - the caller exceeded its token bucket. */
