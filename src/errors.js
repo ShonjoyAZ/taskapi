@@ -98,3 +98,23 @@ export class ValidationFailed extends HttpError {
 }
 
 /** 429 - the caller exceeded its token bucket. */
+export class TooManyRequests extends HttpError {
+  constructor(message = 'Rate limit exceeded', options = {}) {
+    const retryAfter = Number(options.details?.retryAfter ?? 1);
+    super(429, 'too_many_requests', message, {
+      ...options,
+      headers: { 'retry-after': String(retryAfter), ...(options.headers ?? {}) },
+    });
+  }
+}
+
+/**
+ * Central error handler: turn anything thrown during a request into a
+ * `{ status, body, headers }` response description.
+ *
+ * Unknown errors are logged and reported as a generic 500 so internals never
+ * leak to clients.
+ *
+ * @param {unknown} error
+ * @param {{requestId?: string, logger?: {error: Function}}} [context]
+ */
