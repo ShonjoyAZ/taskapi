@@ -118,3 +118,29 @@ export class TooManyRequests extends HttpError {
  * @param {unknown} error
  * @param {{requestId?: string, logger?: {error: Function}}} [context]
  */
+export function errorResponse(error, context = {}) {
+  const { requestId, logger } = context;
+
+  if (error instanceof HttpError) {
+    return {
+      status: error.status,
+      body: error.toEnvelope(requestId),
+      headers: { 'content-type': 'application/json; charset=utf-8', ...error.headers },
+    };
+  }
+
+  const message = error instanceof Error ? error.message : String(error);
+  logger?.error?.('unhandled error', { requestId, message, stack: error?.stack });
+  return {
+    status: 500,
+    body: {
+      error: {
+        code: 'internal_error',
+        message: 'Unexpected server error',
+        status: 500,
+        ...(requestId ? { requestId } : {}),
+      },
+    },
+    headers: { 'content-type': 'application/json; charset=utf-8' },
+  };
+}
