@@ -1,0 +1,23 @@
+/**
+ * Request handlers for the task resource.
+ *
+ * Two failure modes are kept strictly apart:
+ *
+ * - **400 BadRequest** - the request is malformed: not JSON, not an object,
+ *   unknown field, wrong JSON type, missing required field.
+ * - **422 ValidationFailed** - the request is well-formed but the values cannot
+ *   be used: empty title, title too long, unknown priority, bad date, too many
+ *   tags.
+ *
+ * A duplicate title is a state conflict (409), not a validation failure.
+ */
+
+import { BadRequest, Conflict, NotFound, ValidationFailed } from './errors.js';
+import {
+  DEFAULT_LIMIT,
+  MAX_LIMIT,
+  PRIORITIES,
+  SORTABLE_FIELDS,
+  parseTaskId,
+} from './store.js';
+
