@@ -30,3 +30,4 @@ export const TASK_FIELDS = Object.freeze([
   'dueDate',
 ]);
 
+export const MAX_TITLE_LENGTH = 200;
