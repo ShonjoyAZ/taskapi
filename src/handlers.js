@@ -21,3 +21,12 @@ import {
   parseTaskId,
 } from './store.js';
 
+export const TASK_FIELDS = Object.freeze([
+  'title',
+  'description',
+  'done',
+  'priority',
+  'tags',
+  'dueDate',
+]);
+
