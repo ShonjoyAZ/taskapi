@@ -32,3 +32,4 @@ export const TASK_FIELDS = Object.freeze([
 
 export const MAX_TITLE_LENGTH = 200;
 export const MAX_DESCRIPTION_LENGTH = 2000;
+export const MAX_TAGS = 10;
