@@ -35,3 +35,6 @@ export const MAX_DESCRIPTION_LENGTH = 2000;
 export const MAX_TAGS = 10;
 export const MAX_TAG_LENGTH = 32;
 
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d{1,9})?)?(?:Z|[+-]\d{2}:\d{2})?)?$/;
+
+/** @param {unknown} value */
