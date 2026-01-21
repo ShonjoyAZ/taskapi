@@ -63,3 +63,13 @@ export function assertObjectBody(body) {
  * Reject fields the API does not know about, so typos fail loudly.
  * @param {Record<string, unknown>} payload
  */
+export function assertKnownFields(payload) {
+  const unknown = Object.keys(payload).filter((key) => !TASK_FIELDS.includes(key));
+  if (unknown.length > 0) {
+    throw new BadRequest(`Unknown field(s): ${unknown.join(', ')}`, {
+      details: { unknown, allowed: TASK_FIELDS },
+    });
+  }
+}
+
+/** @param {unknown} value @returns {string} */
