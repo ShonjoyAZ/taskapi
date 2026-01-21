@@ -49,3 +49,17 @@ function typeName(value) {
  * @param {unknown} body
  * @returns {Record<string, unknown>}
  */
+export function assertObjectBody(body) {
+  if (body === undefined) {
+    throw new BadRequest('A JSON body is required for this request');
+  }
+  if (body === null || typeof body !== 'object' || Array.isArray(body)) {
+    throw new BadRequest(`Request body must be a JSON object, got ${typeName(body)}`);
+  }
+  return /** @type {Record<string, unknown>} */ (body);
+}
+
+/**
+ * Reject fields the API does not know about, so typos fail loudly.
+ * @param {Record<string, unknown>} payload
+ */
