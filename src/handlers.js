@@ -73,3 +73,23 @@ export function assertKnownFields(payload) {
 }
 
 /** @param {unknown} value @returns {string} */
+export function validateTitle(value) {
+  if (typeof value !== 'string') {
+    throw new BadRequest(`"title" must be a string, got ${typeName(value)}`, {
+      details: { field: 'title', expected: 'string' },
+    });
+  }
+  const trimmed = value.trim();
+  if (trimmed.length === 0) {
+    throw new ValidationFailed('"title" must not be empty', { details: { field: 'title' } });
+  }
+  if (trimmed.length > MAX_TITLE_LENGTH) {
+    throw new ValidationFailed(
+      `"title" must be at most ${MAX_TITLE_LENGTH} characters (got ${trimmed.length})`,
+      { details: { field: 'title', maxLength: MAX_TITLE_LENGTH } },
+    );
+  }
+  return trimmed;
+}
+
+/** @param {unknown} value @returns {string} */
