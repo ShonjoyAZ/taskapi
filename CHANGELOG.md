@@ -2,6 +2,17 @@
 
 All notable changes to this project are documented here.
 
+## [0.7.0] - 2026-01-23
+
+- feat(handlers): add MAX_TITLE_LENGTH
+- feat(handlers): add MAX_DESCRIPTION_LENGTH
+- feat(handlers): add MAX_TAGS
+- feat(handlers): add MAX_TAG_LENGTH
+- feat(handlers): add ISO_DATE
+- feat(handlers): add typeName
+- feat(handlers): add assertObjectBody
+- feat(handlers): add assertKnownFields
+
 ## [0.6.0] - 2025-08-23
 
 - docs: expand examples
