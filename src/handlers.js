@@ -93,3 +93,19 @@ export function validateTitle(value) {
 }
 
 /** @param {unknown} value @returns {string} */
+export function validateDescription(value) {
+  if (typeof value !== 'string') {
+    throw new BadRequest(`"description" must be a string, got ${typeName(value)}`, {
+      details: { field: 'description', expected: 'string' },
+    });
+  }
+  if (value.length > MAX_DESCRIPTION_LENGTH) {
+    throw new ValidationFailed(
+      `"description" must be at most ${MAX_DESCRIPTION_LENGTH} characters (got ${value.length})`,
+      { details: { field: 'description', maxLength: MAX_DESCRIPTION_LENGTH } },
+    );
+  }
+  return value;
+}
+
+/** @param {unknown} value @returns {boolean} */
