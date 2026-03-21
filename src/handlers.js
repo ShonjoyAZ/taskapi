@@ -109,3 +109,13 @@ export function validateDescription(value) {
 }
 
 /** @param {unknown} value @returns {boolean} */
+export function validateDone(value) {
+  if (typeof value !== 'boolean') {
+    throw new BadRequest(`"done" must be a boolean, got ${typeName(value)}`, {
+      details: { field: 'done', expected: 'boolean' },
+    });
+  }
+  return value;
+}
+
+/** @param {unknown} value @returns {string} */
