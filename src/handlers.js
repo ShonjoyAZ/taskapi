@@ -119,3 +119,19 @@ export function validateDone(value) {
 }
 
 /** @param {unknown} value @returns {string} */
+export function validatePriority(value) {
+  if (typeof value !== 'string') {
+    throw new BadRequest(`"priority" must be a string, got ${typeName(value)}`, {
+      details: { field: 'priority', expected: 'string' },
+    });
+  }
+  if (!PRIORITIES.includes(value)) {
+    throw new ValidationFailed(
+      `"priority" must be one of ${PRIORITIES.join(', ')}, got "${value}"`,
+      { details: { field: 'priority', allowed: [...PRIORITIES] } },
+    );
+  }
+  return value;
+}
+
+/** @param {unknown} value @returns {string[]} */
