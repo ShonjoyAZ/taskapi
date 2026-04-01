@@ -171,3 +171,26 @@ export function validateTags(value) {
 }
 
 /** @param {unknown} value @returns {string | null} */
+export function validateDueDate(value) {
+  if (value === null) return null;
+  if (typeof value !== 'string') {
+    throw new BadRequest(`"dueDate" must be an ISO-8601 string or null, got ${typeName(value)}`, {
+      details: { field: 'dueDate', expected: 'string|null' },
+    });
+  }
+  if (!ISO_DATE.test(value) || Number.isNaN(Date.parse(value))) {
+    throw new ValidationFailed(
+      `"dueDate" must be an ISO-8601 date such as "2026-12-31" or "2026-12-31T17:00:00Z", got "${value}"`,
+      { details: { field: 'dueDate', format: 'ISO-8601' } },
+    );
+  }
+  return value;
+}
+
+/**
+ * Validate and normalise a request body for create/replace/patch.
+ *
+ * @param {unknown} rawBody
+ * @param {{mode?: 'create' | 'replace' | 'patch'}} [options]
+ * @returns {Record<string, unknown>} only the fields to persist
+ */
