@@ -135,3 +135,39 @@ export function validatePriority(value) {
 }
 
 /** @param {unknown} value @returns {string[]} */
+export function validateTags(value) {
+  if (!Array.isArray(value)) {
+    throw new BadRequest(`"tags" must be an array of strings, got ${typeName(value)}`, {
+      details: { field: 'tags', expected: 'array' },
+    });
+  }
+  if (value.length > MAX_TAGS) {
+    throw new ValidationFailed(`"tags" may hold at most ${MAX_TAGS} entries`, {
+      details: { field: 'tags', maxItems: MAX_TAGS },
+    });
+  }
+  const tags = [];
+  for (const tag of value) {
+    if (typeof tag !== 'string') {
+      throw new BadRequest(`every "tags" entry must be a string, got ${typeName(tag)}`, {
+        details: { field: 'tags', expected: 'string[]' },
+      });
+    }
+    const trimmed = tag.trim();
+    if (trimmed.length === 0) {
+      throw new ValidationFailed('"tags" entries must not be empty', {
+        details: { field: 'tags' },
+      });
+    }
+    if (trimmed.length > MAX_TAG_LENGTH) {
+      throw new ValidationFailed(
+        `each tag must be at most ${MAX_TAG_LENGTH} characters (got "${trimmed}")`,
+        { details: { field: 'tags', maxLength: MAX_TAG_LENGTH } },
+      );
+    }
+    if (!tags.includes(trimmed)) tags.push(trimmed);
+  }
+  return tags;
+}
+
+/** @param {unknown} value @returns {string | null} */
