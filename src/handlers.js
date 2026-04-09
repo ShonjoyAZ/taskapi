@@ -237,3 +237,13 @@ export function normalizeTaskPayload(rawBody, options = {}) {
  * @param {string} title
  * @param {number} [excludeId]
  */
+export function ensureUniqueTitle(store, title, excludeId) {
+  const clash = store.findByTitle(title, excludeId);
+  if (clash) {
+    throw new Conflict(`Another task already uses the title "${clash.title}"`, {
+      details: { field: 'title', conflictingTaskId: clash.id },
+    });
+  }
+}
+
+/** @param {string | undefined} value @param {string} field */
