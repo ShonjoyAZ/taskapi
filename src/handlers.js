@@ -194,3 +194,46 @@ export function validateDueDate(value) {
  * @param {{mode?: 'create' | 'replace' | 'patch'}} [options]
  * @returns {Record<string, unknown>} only the fields to persist
  */
+export function normalizeTaskPayload(rawBody, options = {}) {
+  const mode = options.mode ?? 'create';
+  const payload = assertObjectBody(rawBody);
+  assertKnownFields(payload);
+
+  if (mode !== 'patch' && !Object.hasOwn(payload, 'title')) {
+    throw new BadRequest('"title" is required', { details: { field: 'title' } });
+  }
+  if (mode === 'patch' && Object.keys(payload).length === 0) {
+    throw new BadRequest('PATCH body must contain at least one task field', {
+      details: { allowed: TASK_FIELDS },
+    });
+  }
+
+  const normalized = {};
+  if (Object.hasOwn(payload, 'title')) normalized.title = validateTitle(payload.title);
+  if (Object.hasOwn(payload, 'description')) {
+    normalized.description = validateDescription(payload.description);
+  }
+  if (Object.hasOwn(payload, 'done')) normalized.done = validateDone(payload.done);
+  if (Object.hasOwn(payload, 'priority')) normalized.priority = validatePriority(payload.priority);
+  if (Object.hasOwn(payload, 'tags')) normalized.tags = validateTags(payload.tags);
+  if (Object.hasOwn(payload, 'dueDate')) normalized.dueDate = validateDueDate(payload.dueDate);
+
+  if (mode === 'create' || mode === 'replace') {
+    return {
+      title: normalized.title,
+      description: normalized.description ?? '',
+      done: normalized.done ?? false,
+      priority: normalized.priority ?? 'medium',
+      tags: normalized.tags ?? [],
+      dueDate: normalized.dueDate ?? null,
+    };
+  }
+  return normalized;
+}
+
+/**
+ * Throw 409 when another task already uses this title (case-insensitive).
+ * @param {import('./store.js').TaskStore} store
+ * @param {string} title
+ * @param {number} [excludeId]
+ */
