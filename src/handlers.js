@@ -247,3 +247,13 @@ export function ensureUniqueTitle(store, title, excludeId) {
 }
 
 /** @param {string | undefined} value @param {string} field */
+function parseBooleanQuery(value, field) {
+  if (value === undefined) return undefined;
+  if (value === 'true') return true;
+  if (value === 'false') return false;
+  throw new BadRequest(`Query parameter "${field}" must be "true" or "false", got "${value}"`, {
+    details: { parameter: field, received: value },
+  });
+}
+
+/** @param {string | undefined} value @param {string} field */
