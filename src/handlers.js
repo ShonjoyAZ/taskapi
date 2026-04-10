@@ -274,3 +274,17 @@ function parseIntegerQuery(value, field, { min, max = Number.MAX_SAFE_INTEGER, f
 }
 
 /** @param {object} ctx */
+function requireTaskId(ctx) {
+  const id = parseTaskId(ctx.params.id);
+  if (Number.isNaN(id)) {
+    throw new BadRequest(`Task id must be a positive integer, got "${ctx.params.id}"`, {
+      details: { parameter: 'id', received: ctx.params.id },
+    });
+  }
+  return id;
+}
+
+/**
+ * Build the handler map bound to a store.
+ * @param {import('./store.js').TaskStore} store
+ */
