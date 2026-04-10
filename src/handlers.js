@@ -257,3 +257,20 @@ function parseBooleanQuery(value, field) {
 }
 
 /** @param {string | undefined} value @param {string} field */
+function parseIntegerQuery(value, field, { min, max = Number.MAX_SAFE_INTEGER, fallback }) {
+  if (value === undefined) return fallback;
+  if (!/^\d+$/.test(value)) {
+    throw new BadRequest(`Query parameter "${field}" must be a non-negative integer`, {
+      details: { parameter: field, received: value },
+    });
+  }
+  const parsed = Number(value);
+  if (!Number.isSafeInteger(parsed) || parsed < min || parsed > max) {
+    throw new BadRequest(`Query parameter "${field}" must be between ${min} and ${max}`, {
+      details: { parameter: field, min, max, received: value },
+    });
+  }
+  return parsed;
+}
+
+/** @param {object} ctx */
