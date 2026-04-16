@@ -288,3 +288,112 @@ function requireTaskId(ctx) {
  * Build the handler map bound to a store.
  * @param {import('./store.js').TaskStore} store
  */
+export function createHandlers(store) {
+  /** @param {object} ctx */
+  function listTasks(ctx) {
+    const { query } = ctx;
+    const done = parseBooleanQuery(query.done, 'done');
+    const limit = parseIntegerQuery(query.limit, 'limit', {
+      min: 1,
+      max: MAX_LIMIT,
+      fallback: DEFAULT_LIMIT,
+    });
+    const offset = parseIntegerQuery(query.offset, 'offset', { min: 0, fallback: 0 });
+
+    const sort = query.sort ?? 'createdAt';
+    if (!SORTABLE_FIELDS.includes(sort)) {
+      throw new BadRequest(
+        `Query parameter "sort" must be one of ${SORTABLE_FIELDS.join(', ')}, got "${sort}"`,
+        { details: { parameter: 'sort', allowed: [...SORTABLE_FIELDS] } },
+      );
+    }
+    const order = query.order ?? 'desc';
+    if (order !== 'asc' && order !== 'desc') {
+      throw new BadRequest(`Query parameter "order" must be "asc" or "desc", got "${order}"`, {
+        details: { parameter: 'order', allowed: ['asc', 'desc'] },
+      });
+    }
+    const priority = query.priority;
+    if (priority !== undefined && !PRIORITIES.includes(priority)) {
+      throw new BadRequest(
+        `Query parameter "priority" must be one of ${PRIORITIES.join(', ')}, got "${priority}"`,
+        { details: { parameter: 'priority', allowed: [...PRIORITIES] } },
+      );
+    }
+    const tag = query.tag;
+    if (tag !== undefined && tag.trim() === '') {
+      throw new BadRequest('Query parameter "tag" must not be empty', {
+        details: { parameter: 'tag' },
+      });
+    }
+
+    return {
+      status: 200,
+      body: store.list({
+        done,
+        priority,
+        tag,
+        q: query.q,
+        sort,
+        order,
+        limit,
+        offset,
+      }),
+    };
+  }
+
+  /** @param {object} ctx */
+  function createTask(ctx) {
+    const fields = normalizeTaskPayload(ctx.body, { mode: 'create' });
+    ensureUniqueTitle(store, fields.title);
+    const task = store.create(fields);
+    return { status: 201, body: task, headers: { location: `/tasks/${task.id}` } };
+  }
+
+  /** @param {object} ctx */
+  function getTask(ctx) {
+    const id = requireTaskId(ctx);
+    const task = store.get(id);
+    if (!task) throw new NotFound(`Task ${id} not found`);
+    return { status: 200, body: task };
+  }
+
+  /** @param {object} ctx */
+  function replaceTask(ctx) {
+    const id = requireTaskId(ctx);
+    if (!store.get(id)) throw new NotFound(`Task ${id} not found`);
+    const fields = normalizeTaskPayload(ctx.body, { mode: 'replace' });
+    ensureUniqueTitle(store, fields.title, id);
+    return { status: 200, body: store.update(id, fields) };
+  }
+
+  /** @param {object} ctx */
+  function updateTask(ctx) {
+    const id = requireTaskId(ctx);
+    if (!store.get(id)) throw new NotFound(`Task ${id} not found`);
+    const fields = normalizeTaskPayload(ctx.body, { mode: 'patch' });
+    if (fields.title !== undefined) ensureUniqueTitle(store, fields.title, id);
+    return { status: 200, body: store.update(id, fields) };
+  }
+
+  /** @param {object} ctx */
+  function deleteTask(ctx) {
+    const id = requireTaskId(ctx);
+    if (!store.remove(id)) throw new NotFound(`Task ${id} not found`);
+    return { status: 204 };
+  }
+
+  /** Liveness probe with a couple of useful numbers. */
+  function health() {
+    return {
+      status: 200,
+      body: {
+        status: 'ok',
+        tasks: store.size,
+        uptimeSeconds: Number(process.uptime().toFixed(3)),
+      },
+    };
+  }
+
+  return { listTasks, createTask, getTask, replaceTask, updateTask, deleteTask, health };
+}
