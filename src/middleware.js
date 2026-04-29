@@ -9,3 +9,11 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { TooManyRequests } from './errors.js';
 
+const SUPPORTED_METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'];
+
+/**
+ * Accept the client's correlation id, or mint one. The id is echoed back and
+ * included in every error envelope.
+ *
+ * @param {{generator?: () => string, header?: string}} [options]
+ */
