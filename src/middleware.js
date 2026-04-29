@@ -17,3 +17,27 @@ const SUPPORTED_METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'];
  *
  * @param {{generator?: () => string, header?: string}} [options]
  */
+export function requestId(options = {}) {
+  const generator = options.generator ?? (() => randomUUID());
+  const header = options.header ?? 'x-request-id';
+  return {
+    name: 'requestId',
+    handle(ctx) {
+      const incoming = ctx.req.headers[header];
+      const candidate = typeof incoming === 'string' ? incoming.trim() : '';
+      ctx.requestId = candidate === '' ? generator() : candidate.slice(0, 128);
+      ctx.res.setHeader(header, ctx.requestId);
+      return true;
+    },
+  };
+}
+
+/**
+ * CORS for browser clients on the developer's machine.
+ *
+ * Origins are matched against the allowed list (strings or regular
+ * expressions). A disallowed origin simply gets no CORS headers, which is what
+ * the browser's same-origin policy expects; preflights are answered with 204.
+ *
+ * @param {{allowedOrigins?: Array<string | RegExp>}} [options]
+ */
