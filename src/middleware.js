@@ -99,3 +99,67 @@ export function cors(options = {}) {
  *   maxBuckets?: number,
  * }} [options]
  */
+export function rateLimit(options = {}) {
+  const capacity = options.capacity ?? 120;
+  const refillPerSecond = options.refillPerSecond ?? 30;
+  const now = options.now ?? (() => Date.now());
+  const maxBuckets = options.maxBuckets ?? 5000;
+  const keyOf = options.keyOf ?? ((ctx) => ctx.req.socket?.remoteAddress ?? 'unknown');
+
+  if (capacity < 1) throw new RangeError('capacity must be at least 1');
+  if (refillPerSecond <= 0) throw new RangeError('refillPerSecond must be positive');
+
+  /** @type {Map<string, {tokens: number, updatedAt: number}>} */
+  const buckets = new Map();
+
+  return {
+    name: 'rateLimit',
+    /** Current number of tracked clients; handy in tests and metrics. */
+    get size() {
+      return buckets.size;
+    },
+    handle(ctx) {
+      const key = keyOf(ctx);
+      const timestamp = now();
+      let bucket = buckets.get(key);
+      if (!bucket) {
+        if (buckets.size >= maxBuckets) {
+          // Drop the least recently seen client instead of growing forever.
+          let oldestKey;
+          let oldestAt = Infinity;
+          for (const [candidate, value] of buckets) {
+            if (value.updatedAt < oldestAt) {
+              oldestAt = value.updatedAt;
+              oldestKey = candidate;
+            }
+          }
+          buckets.delete(oldestKey);
+        }
+        bucket = { tokens: capacity, updatedAt: timestamp };
+      } else {
+        const elapsedSeconds = Math.max(0, timestamp - bucket.updatedAt) / 1000;
+        bucket.tokens = Math.min(capacity, bucket.tokens + elapsedSeconds * refillPerSecond);
+      }
+      bucket.updatedAt = timestamp;
+
+      if (bucket.tokens < 1) {
+        const retryAfter = Math.max(1, Math.ceil((1 - bucket.tokens) / refillPerSecond));
+        buckets.set(key, bucket);
+        throw new TooManyRequests('Too many requests, slow down', {
+          details: { retryAfter, capacity, refillPerSecond },
+        });
+      }
+
+      bucket.tokens -= 1;
+      buckets.set(key, bucket);
+      ctx.res.setHeader('x-ratelimit-remaining', String(Math.floor(bucket.tokens)));
+      return true;
+    },
+  };
+}
+
+/**
+ * Strong ETag for a JSON payload: a hash of the exact bytes we would send.
+ * @param {unknown} body
+ * @returns {string}
+ */
