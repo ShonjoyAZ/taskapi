@@ -163,3 +163,15 @@ export function rateLimit(options = {}) {
  * @param {unknown} body
  * @returns {string}
  */
+export function etagFor(body) {
+  const digest = createHash('sha1').update(JSON.stringify(body)).digest('base64url');
+  return `"${digest}"`;
+}
+
+/**
+ * Does the request's `if-none-match` header already describe this ETag?
+ * Weak comparison is used, so `W/"abc"` matches `"abc"`.
+ *
+ * @param {import('node:http').IncomingMessage} req
+ * @param {string} etag
+ */
