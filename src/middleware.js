@@ -175,3 +175,13 @@ export function etagFor(body) {
  * @param {import('node:http').IncomingMessage} req
  * @param {string} etag
  */
+export function isFresh(req, etag) {
+  const header = req.headers['if-none-match'];
+  if (typeof header !== 'string' || header.trim() === '') return false;
+  const normalize = (value) => value.trim().replace(/^W\//, '');
+  const wanted = normalize(etag);
+  return header.split(',').some((candidate) => {
+    const value = candidate.trim();
+    return value === '*' || normalize(value) === wanted;
+  });
+}
