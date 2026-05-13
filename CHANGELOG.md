@@ -2,6 +2,17 @@
 
 All notable changes to this project are documented here.
 
+## [0.8.0] - 2026-05-13
+
+- feat(middleware): add middleware.js
+- feat(middleware): add SUPPORTED_METHODS
+- feat(middleware): add requestId
+- feat(middleware): add cors
+- feat(middleware): add rateLimit
+- feat(middleware): add etagFor
+- feat(middleware): add isFresh
+- feat(router): add router.js
+
 ## [0.7.0] - 2026-01-23
 
 - feat(handlers): add MAX_TITLE_LENGTH
