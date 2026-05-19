@@ -13,3 +13,19 @@ import { MethodNotAllowed, NotFound, BadRequest } from './errors.js';
  * @param {string} pattern
  * @returns {Array<{literal: string} | {param: string}>}
  */
+export function compilePattern(pattern) {
+  if (typeof pattern !== 'string' || !pattern.startsWith('/')) {
+    throw new TypeError(`route pattern must be a string starting with "/", got ${pattern}`);
+  }
+  return pattern
+    .split('/')
+    .filter((segment) => segment.length > 0)
+    .map((segment) =>
+      segment.startsWith(':') ? { param: segment.slice(1) } : { literal: segment },
+    );
+}
+
+/**
+ * Trim trailing slashes and make sure the path starts with one.
+ * @param {string} pathname
+ */
