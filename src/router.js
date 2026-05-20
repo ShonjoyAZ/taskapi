@@ -53,3 +53,22 @@ function decodeSegment(value) {
  * @param {string[]} pathSegments
  * @returns {Record<string, string> | null} params, or null when it does not match
  */
+function matchSegments(patternSegments, pathSegments) {
+  if (patternSegments.length !== pathSegments.length) return null;
+  const params = {};
+  for (let index = 0; index < patternSegments.length; index += 1) {
+    const pattern = patternSegments[index];
+    const value = pathSegments[index];
+    if (pattern.literal !== undefined) {
+      if (pattern.literal !== value) return null;
+    } else {
+      params[pattern.param] = decodeSegment(value);
+    }
+  }
+  return params;
+}
+
+/**
+ * Create a router. Handlers receive the request context and return
+ * `{ status, body, headers }`.
+ */
