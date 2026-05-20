@@ -29,3 +29,13 @@ export function compilePattern(pattern) {
  * Trim trailing slashes and make sure the path starts with one.
  * @param {string} pathname
  */
+export function normalizePath(pathname) {
+  const withLeading = pathname.startsWith('/') ? pathname : `/${pathname}`;
+  const trimmed = withLeading.replace(/\/+$/, '');
+  return trimmed === '' ? '/' : trimmed;
+}
+
+/**
+ * @param {string} value
+ * @returns {string}
+ */
