@@ -39,3 +39,17 @@ export function normalizePath(pathname) {
  * @param {string} value
  * @returns {string}
  */
+function decodeSegment(value) {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    throw new BadRequest(`Malformed percent-encoding in path segment "${value}"`);
+  }
+}
+
+/**
+ * Match one compiled pattern against the path segments.
+ * @param {Array<{literal: string} | {param: string}>} patternSegments
+ * @param {string[]} pathSegments
+ * @returns {Record<string, string> | null} params, or null when it does not match
+ */
