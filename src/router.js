@@ -72,3 +72,80 @@ function matchSegments(patternSegments, pathSegments) {
  * Create a router. Handlers receive the request context and return
  * `{ status, body, headers }`.
  */
+export function createRouter() {
+  /** @type {Array<{method: string, pattern: string, segments: Array<object>, handler: Function}>} */
+  const routes = [];
+
+  /**
+   * Register a route.
+   * @param {string} method
+   * @param {string} pattern
+   * @param {Function} handler
+   */
+  function add(method, pattern, handler) {
+    if (typeof handler !== 'function') {
+      throw new TypeError(`handler for ${method} ${pattern} must be a function`);
+    }
+    const segments = compilePattern(pattern);
+    const names = new Set();
+    for (const segment of segments) {
+      if (segment.param === undefined) continue;
+      if (names.has(segment.param)) {
+        throw new Error(`duplicate parameter ":${segment.param}" in pattern ${pattern}`);
+      }
+      names.add(segment.param);
+    }
+    routes.push({ method: method.toUpperCase(), pattern, segments, handler });
+    return router;
+  }
+
+  const router = {
+    add,
+    get: (pattern, handler) => add('GET', pattern, handler),
+    post: (pattern, handler) => add('POST', pattern, handler),
+    put: (pattern, handler) => add('PUT', pattern, handler),
+    patch: (pattern, handler) => add('PATCH', pattern, handler),
+    delete: (pattern, handler) => add('DELETE', pattern, handler),
+
+    /**
+     * Find the handler for a request.
+     * @param {string} method
+     * @param {string} pathname
+     * @returns {{handler: Function, params: Record<string, string>, route: {method: string, pattern: string}}}
+     */
+    resolve(method, pathname) {
+      const normalized = normalizePath(pathname);
+      const pathSegments = normalized.split('/').filter((segment) => segment.length > 0);
+      const candidates = [];
+      for (const route of routes) {
+        const params = matchSegments(route.segments, pathSegments);
+        if (params) candidates.push({ route, params });
+      }
+      if (candidates.length === 0) {
+        throw new NotFound(`No route for ${method.toUpperCase()} ${normalized}`);
+      }
+      const wanted = method.toUpperCase() === 'HEAD' ? 'GET' : method.toUpperCase();
+      const hit = candidates.find(({ route }) => route.method === wanted);
+      if (!hit) {
+        const allowed = [...new Set(candidates.map(({ route }) => route.method))];
+        if (allowed.includes('GET')) allowed.push('HEAD');
+        throw new MethodNotAllowed(
+          `${method.toUpperCase()} is not allowed on ${normalized}`,
+          { details: { allowed } },
+        );
+      }
+      return {
+        handler: hit.route.handler,
+        params: hit.params,
+        route: { method: hit.route.method, pattern: hit.route.pattern },
+      };
+    },
+
+    /** Snapshot of the registered routes, useful for docs and tests. */
+    routes() {
+      return routes.map(({ method, pattern }) => ({ method, pattern }));
+    },
+  };
+
+  return router;
+}
