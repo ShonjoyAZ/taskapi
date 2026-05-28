@@ -1,0 +1,20 @@
+/**
+ * HTTP server factory: routing, JSON body parsing with a size limit, request
+ * logging with durations, conditional GETs and graceful shutdown.
+ *
+ * Run it directly with `npm start`, or import `createServer()` and drive it
+ * from tests on an ephemeral port.
+ */
+
+import { createServer as createHttpServer } from 'node:http';
+import { pathToFileURL } from 'node:url';
+import { resolve } from 'node:path';
+
+import pkg from '../package.json' with { type: 'json' };
+
+import { BadRequest, PayloadTooLarge, errorResponse } from './errors.js';
+import { createHandlers } from './handlers.js';
+import { cors, etagFor, isFresh, rateLimit, requestId } from './middleware.js';
+import { createRouter } from './router.js';
+import { TaskStore } from './store.js';
+
