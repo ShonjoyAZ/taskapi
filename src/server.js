@@ -22,3 +22,5 @@ export const DEFAULT_PORT = 3000;
 export const DEFAULT_HOST = '127.0.0.1';
 export const DEFAULT_DATA_FILE = 'data/tasks.json';
 export const MAX_BODY_BYTES = 64 * 1024;
+export const API_VERSION = pkg.version;
+
