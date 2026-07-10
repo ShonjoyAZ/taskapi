@@ -57,3 +57,49 @@ export function createLogger(options = {}) {
  * @param {{limitBytes?: number}} [options]
  * @returns {Promise<unknown>} the parsed body, or undefined when there is none
  */
+export async function readJsonBody(req, options = {}) {
+  const limitBytes = options.limitBytes ?? MAX_BODY_BYTES;
+
+  // Reject declared-oversized uploads before buffering a single byte.
+  const declared = Number(req.headers['content-length']);
+  if (Number.isFinite(declared) && declared > limitBytes) {
+    throw new PayloadTooLarge(`Request body must be at most ${limitBytes} bytes`);
+  }
+
+  const chunks = [];
+  let size = 0;
+  let overflow = false;
+
+  for await (const chunk of req) {
+    size += chunk.length;
+    if (size > limitBytes) {
+      // Drain the rest so the client gets a real 413 instead of a reset, but
+      // never keep the bytes. Past an 8x hard cap the connection is dropped.
+      overflow = true;
+      chunks.length = 0;
+      if (size > limitBytes * 8) {
+        req.destroy();
+        break;
+      }
+      continue;
+    }
+    chunks.push(chunk);
+  }
+
+  if (overflow) {
+    throw new PayloadTooLarge(`Request body must be at most ${limitBytes} bytes`);
+  }
+  if (size === 0) return undefined;
+  const text = Buffer.concat(chunks).toString('utf8');
+  if (text.trim() === '') return undefined;
+  try {
+    return JSON.parse(text);
+  } catch {
+    throw new BadRequest('Request body is not valid JSON');
+  }
+}
+
+/**
+ * @param {import('node:http').ServerResponse} res
+ * @param {{status: number, body?: unknown, headers?: Record<string, string>}} response
+ */
