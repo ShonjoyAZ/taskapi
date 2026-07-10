@@ -32,3 +32,28 @@ const BODY_METHODS = new Set(['POST', 'PUT', 'PATCH']);
  * @param {{stream?: NodeJS.WritableStream, errorStream?: NodeJS.WritableStream,
  *          now?: () => string, enabled?: boolean}} [options]
  */
+export function createLogger(options = {}) {
+  const stream = options.stream ?? process.stdout;
+  const errorStream = options.errorStream ?? process.stderr;
+  const now = options.now ?? (() => new Date().toISOString());
+  const enabled = options.enabled ?? true;
+
+  const emit = (target, level, message, fields) => {
+    if (!enabled) return;
+    target.write(`${JSON.stringify({ time: now(), level, message, ...fields })}\n`);
+  };
+
+  return {
+    info: (message, fields = {}) => emit(stream, 'info', message, fields),
+    warn: (message, fields = {}) => emit(errorStream, 'warn', message, fields),
+    error: (message, fields = {}) => emit(errorStream, 'error', message, fields),
+  };
+}
+
+/**
+ * Read and parse a JSON request body, refusing anything above `limitBytes`.
+ *
+ * @param {import('node:http').IncomingMessage} req
+ * @param {{limitBytes?: number}} [options]
+ * @returns {Promise<unknown>} the parsed body, or undefined when there is none
+ */
