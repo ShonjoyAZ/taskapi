@@ -103,3 +103,24 @@ export async function readJsonBody(req, options = {}) {
  * @param {import('node:http').ServerResponse} res
  * @param {{status: number, body?: unknown, headers?: Record<string, string>}} response
  */
+function writeJson(res, response) {
+  const headers = response.headers ?? {};
+  for (const [name, value] of Object.entries(headers)) res.setHeader(name, value);
+  if (response.body === undefined) {
+    res.statusCode = response.status;
+    res.end();
+    return;
+  }
+  const payload = Buffer.from(JSON.stringify(response.body));
+  res.statusCode = response.status;
+  res.setHeader('content-type', headers['content-type'] ?? 'application/json; charset=utf-8');
+  res.setHeader('content-length', String(payload.length));
+  res.end(payload);
+}
+
+/**
+ * Send a handler result, adding an ETag and honouring `if-none-match` for GET.
+ *
+ * @param {object} ctx
+ * @param {{status?: number, body?: unknown, headers?: Record<string, string>}} result
+ */
