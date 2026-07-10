@@ -24,3 +24,11 @@ export const DEFAULT_DATA_FILE = 'data/tasks.json';
 export const MAX_BODY_BYTES = 64 * 1024;
 export const API_VERSION = pkg.version;
 
+const BODY_METHODS = new Set(['POST', 'PUT', 'PATCH']);
+
+/**
+ * JSON-lines logger. Set `enabled: false` in tests to keep output clean.
+ *
+ * @param {{stream?: NodeJS.WritableStream, errorStream?: NodeJS.WritableStream,
+ *          now?: () => string, enabled?: boolean}} [options]
+ */
