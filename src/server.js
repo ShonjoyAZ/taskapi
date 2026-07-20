@@ -124,3 +124,51 @@ function writeJson(res, response) {
  * @param {object} ctx
  * @param {{status?: number, body?: unknown, headers?: Record<string, string>}} result
  */
+export function sendResult(ctx, result) {
+  const { status = 200, body, headers = {} } = result ?? {};
+  for (const [name, value] of Object.entries(headers)) ctx.res.setHeader(name, value);
+
+  if (body === undefined) {
+    ctx.res.statusCode = status;
+    ctx.res.end();
+    return;
+  }
+
+  const tag = etagFor(body);
+  if (ctx.method === 'GET' || ctx.method === 'HEAD') {
+    ctx.res.setHeader('etag', tag);
+    ctx.res.setHeader('cache-control', 'no-cache');
+    if (isFresh(ctx.req, tag)) {
+      ctx.res.statusCode = 304;
+      ctx.res.end();
+      return;
+    }
+  }
+
+  const payload = Buffer.from(JSON.stringify(body));
+  ctx.res.statusCode = status;
+  ctx.res.setHeader('content-type', 'application/json; charset=utf-8');
+  ctx.res.setHeader('content-length', String(payload.length));
+  if (ctx.method === 'HEAD') {
+    ctx.res.end();
+    return;
+  }
+  ctx.res.end(payload);
+}
+
+/**
+ * Build the API without listening. Useful for tests and for mounting the
+ * server behind something else.
+ *
+ * @param {{
+ *   dataFile?: string | null,
+ *   store?: TaskStore,
+ *   logger?: object,
+ *   logRequests?: boolean,
+ *   maxBodyBytes?: number,
+ *   middleware?: Array<{name: string, handle: Function}>,
+ *   rateLimit?: object,
+ *   cors?: object,
+ *   requestId?: object,
+ * }} [options]
+ */
