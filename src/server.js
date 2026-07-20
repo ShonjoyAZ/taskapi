@@ -316,3 +316,26 @@ export function createServer(options = {}) {
  *
  * @param {{port?: number, host?: string, dataFile?: string | null} & Parameters<typeof createServer>[0]} [options]
  */
+export async function startServer(options = {}) {
+  const app = createServer(options);
+  const bound = await app.listen({ port: options.port ?? DEFAULT_PORT, host: options.host });
+  app.logger.info('taskapi listening', {
+    url: bound.url,
+    version: API_VERSION,
+    dataFile: options.dataFile ?? null,
+  });
+  return { ...app, ...bound };
+}
+
+/**
+ * Close the server when the process receives a termination signal.
+ *
+ * @param {import('node:http').Server} server
+ * @param {{
+ *   signals?: string[],
+ *   logger?: ReturnType<typeof createLogger>,
+ *   timeoutMs?: number,
+ *   exit?: (code: number) => void,
+ * }} [options]
+ * @returns {() => void} detach the signal listeners again
+ */
