@@ -172,3 +172,147 @@ export function sendResult(ctx, result) {
  *   requestId?: object,
  * }} [options]
  */
+export function createServer(options = {}) {
+  const store =
+    options.store ??
+    new TaskStore({ filePath: options.dataFile === undefined ? null : options.dataFile });
+  const logger = options.logger ?? createLogger({ enabled: options.logRequests ?? true });
+  const router = createRouter();
+  const handlers = createHandlers(store);
+  const limitBytes = options.maxBodyBytes ?? MAX_BODY_BYTES;
+
+  const middleware = [
+    requestId(options.requestId),
+    cors(options.cors),
+    rateLimit(options.rateLimit),
+    ...(options.middleware ?? []),
+  ];
+
+  router.get('/health', handlers.health);
+  router.get('/tasks', handlers.listTasks);
+  router.post('/tasks', handlers.createTask);
+  router.get('/tasks/:id', handlers.getTask);
+  router.put('/tasks/:id', handlers.replaceTask);
+  router.patch('/tasks/:id', handlers.updateTask);
+  router.delete('/tasks/:id', handlers.deleteTask);
+
+  const server = createHttpServer((req, res) => {
+    handleRequest(req, res).catch((error) => {
+      logger.error('request pipeline crashed', { message: error?.message });
+      if (!res.headersSent) {
+        res.statusCode = 500;
+        res.end();
+      } else {
+        res.destroy();
+      }
+    });
+  });
+
+  /**
+   * @param {import('node:http').IncomingMessage} req
+   * @param {import('node:http').ServerResponse} res
+   */
+  async function handleRequest(req, res) {
+    const startedAt = process.hrtime.bigint();
+    const state = { requestId: undefined, status: 500 };
+
+    res.on('finish', () => {
+      const durationMs = Number(process.hrtime.bigint() - startedAt) / 1e6;
+      logger.info('request', {
+        requestId: state.requestId,
+        method: req.method,
+        path: req.url,
+        status: res.statusCode,
+        durationMs: Number(durationMs.toFixed(3)),
+      });
+    });
+
+    const url = new URL(req.url ?? '/', `http://${req.headers.host ?? 'localhost'}`);
+    const ctx = {
+      req,
+      res,
+      method: (req.method ?? 'GET').toUpperCase(),
+      pathname: url.pathname,
+      query: Object.fromEntries(url.searchParams),
+      params: {},
+      body: undefined,
+      store,
+      logger,
+      requestId: undefined,
+    };
+
+    try {
+      for (const layer of middleware) {
+        const proceed = await layer.handle(ctx);
+        state.requestId = ctx.requestId;
+        if (!proceed) return;
+      }
+
+      const match = router.resolve(ctx.method, ctx.pathname);
+      ctx.params = match.params;
+      if (BODY_METHODS.has(ctx.method)) {
+        ctx.body = await readJsonBody(req, { limitBytes });
+      }
+      const result = await match.handler(ctx);
+      sendResult(ctx, result);
+    } catch (error) {
+      const response = errorResponse(error, { requestId: ctx.requestId, logger });
+      state.status = response.status;
+      if (res.headersSent || res.writableEnded) {
+        res.destroy();
+        return;
+      }
+      try {
+        writeJson(res, response);
+      } catch (writeError) {
+        logger.error('failed to write error response', { message: writeError?.message });
+        res.destroy();
+      }
+    }
+  }
+
+  /**
+   * @param {{port?: number, host?: string}} [listenOptions]
+   * @returns {Promise<{port: number, host: string, url: string}>}
+   */
+  function listen(listenOptions = {}) {
+    const port = listenOptions.port ?? DEFAULT_PORT;
+    const host = listenOptions.host ?? DEFAULT_HOST;
+    return new Promise((resolvePromise, reject) => {
+      const onError = (error) => {
+        server.off('listening', onListening);
+        reject(error);
+      };
+      const onListening = () => {
+        server.off('error', onError);
+        const address = server.address();
+        const boundPort = typeof address === 'object' && address ? address.port : port;
+        resolvePromise({ port: boundPort, host, url: `http://${host}:${boundPort}` });
+      };
+      server.once('error', onError);
+      server.once('listening', onListening);
+      server.listen(port, host);
+    });
+  }
+
+  /** Stop accepting connections and wait for the socket to close. */
+  function close() {
+    return new Promise((resolvePromise, reject) => {
+      if (!server.listening) {
+        resolvePromise();
+        return;
+      }
+      server.close((error) => (error ? reject(error) : resolvePromise()));
+      // Do not wait for keep-alive sockets to time out on their own.
+      server.closeIdleConnections?.();
+    });
+  }
+
+  return { server, store, router, handlers, logger, listen, close, middleware };
+}
+
+/**
+ * Start the API and return the app plus its bound address.
+ *
+ * @param {{port?: number, host?: string, dataFile?: string | null} & Parameters<typeof createServer>[0]} [options]
+ */
