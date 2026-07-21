@@ -339,3 +339,52 @@ export async function startServer(options = {}) {
  * }} [options]
  * @returns {() => void} detach the signal listeners again
  */
+export function attachGracefulShutdown(server, options = {}) {
+  const signals = options.signals ?? ['SIGINT', 'SIGTERM'];
+  const logger = options.logger ?? createLogger();
+  const timeoutMs = options.timeoutMs ?? 5000;
+  const exit = options.exit ?? ((code) => process.exit(code));
+  let shuttingDown = false;
+
+  const onSignal = (signal) => {
+    if (shuttingDown) {
+      logger.warn?.('shutdown already in progress', { signal });
+      return;
+    }
+    shuttingDown = true;
+    logger.info?.('shutting down', { signal });
+
+    const timer = setTimeout(() => {
+      logger.error?.('shutdown timed out, exiting', { timeoutMs });
+      exit(1);
+    }, timeoutMs);
+    timer.unref?.();
+
+    server.close((error) => {
+      clearTimeout(timer);
+      if (error) {
+        logger.error?.('error while closing server', { message: error.message });
+        exit(1);
+        return;
+      }
+      logger.info?.('server closed');
+      exit(0);
+    });
+    server.closeIdleConnections?.();
+  };
+
+  for (const signal of signals) process.on(signal, onSignal);
+  return () => {
+    for (const signal of signals) process.off(signal, onSignal);
+  };
+}
+
+/**
+ * Turn environment variables into server options.
+ *
+ * - `PORT` (default 3000), `HOST` (default 127.0.0.1)
+ * - `TASKAPI_DATA` (default `data/tasks.json`)
+ * - `TASKAPI_RATE_CAPACITY` and `TASKAPI_RATE_REFILL` for the token bucket
+ *
+ * @param {Record<string, string | undefined>} [env]
+ */
