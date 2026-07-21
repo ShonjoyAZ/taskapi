@@ -388,3 +388,39 @@ export function attachGracefulShutdown(server, options = {}) {
  *
  * @param {Record<string, string | undefined>} [env]
  */
+export function readConfig(env = process.env) {
+  const port = env.PORT === undefined ? DEFAULT_PORT : Number(env.PORT);
+  if (!Number.isInteger(port) || port < 0 || port > 65535) {
+    throw new RangeError(`PORT must be an integer between 0 and 65535, got "${env.PORT}"`);
+  }
+
+  const capacity =
+    env.TASKAPI_RATE_CAPACITY === undefined ? undefined : Number(env.TASKAPI_RATE_CAPACITY);
+  if (capacity !== undefined && (!Number.isInteger(capacity) || capacity < 1)) {
+    throw new RangeError(
+      `TASKAPI_RATE_CAPACITY must be a positive integer, got "${env.TASKAPI_RATE_CAPACITY}"`,
+    );
+  }
+
+  const refillPerSecond =
+    env.TASKAPI_RATE_REFILL === undefined ? undefined : Number(env.TASKAPI_RATE_REFILL);
+  if (
+    refillPerSecond !== undefined &&
+    (!Number.isFinite(refillPerSecond) || refillPerSecond <= 0)
+  ) {
+    throw new RangeError(
+      `TASKAPI_RATE_REFILL must be a positive number, got "${env.TASKAPI_RATE_REFILL}"`,
+    );
+  }
+
+  return {
+    port,
+    host: env.HOST ?? DEFAULT_HOST,
+    dataFile: env.TASKAPI_DATA ?? DEFAULT_DATA_FILE,
+    rateLimit:
+      capacity === undefined && refillPerSecond === undefined
+        ? undefined
+        : { capacity, refillPerSecond },
+  };
+}
+
