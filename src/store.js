@@ -10,3 +10,4 @@ import { existsSync, mkdirSync, readFileSync, renameSync, unlinkSync, writeFileS
 import { dirname } from 'node:path';
 import { randomUUID } from 'node:crypto';
 
+export const PRIORITIES = Object.freeze(['low', 'medium', 'high']);
