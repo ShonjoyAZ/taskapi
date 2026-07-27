@@ -11,3 +11,13 @@ import { dirname } from 'node:path';
 import { randomUUID } from 'node:crypto';
 
 export const PRIORITIES = Object.freeze(['low', 'medium', 'high']);
+export const SORTABLE_FIELDS = Object.freeze([
+  'id',
+  'title',
+  'priority',
+  'done',
+  'dueDate',
+  'createdAt',
+  'updatedAt',
+]);
+
