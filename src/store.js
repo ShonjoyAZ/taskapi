@@ -1,0 +1,12 @@
+/**
+ * Task storage with JSON-file persistence.
+ *
+ * The whole collection lives in memory and is written back after every
+ * mutation with an atomic `write temp -> rename` cycle, so a crash mid-write
+ * can never leave a half-written data file behind.
+ */
+
+import { existsSync, mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
+import { dirname } from 'node:path';
+import { randomUUID } from 'node:crypto';
+
