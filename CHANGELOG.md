@@ -2,6 +2,17 @@
 
 All notable changes to this project are documented here.
 
+## [0.9.0] - 2026-07-27
+
+- feat(server): add sendResult
+- feat(server): add createServer
+- feat(server): add startServer
+- feat(server): add attachGracefulShutdown
+- feat(server): add readConfig
+- feat(server): add isMain
+- feat(store): add store.js
+- feat(store): add PRIORITIES
+
 ## [0.8.0] - 2026-05-13
 
 - feat(middleware): add middleware.js
