@@ -22,3 +22,4 @@ export const SORTABLE_FIELDS = Object.freeze([
 ]);
 
 const PRIORITY_RANK = { low: 0, medium: 1, high: 2 };
+const DEFAULT_LIMIT = 20;
