@@ -23,3 +23,10 @@ export const SORTABLE_FIELDS = Object.freeze([
 
 const PRIORITY_RANK = { low: 0, medium: 1, high: 2 };
 const DEFAULT_LIMIT = 20;
+const MAX_LIMIT = 100;
+
+/**
+ * Coerce a task id from a path or query value.
+ * @param {unknown} value
+ * @returns {number} the id, or NaN when it is not a positive integer
+ */
