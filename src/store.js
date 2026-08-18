@@ -30,3 +30,16 @@ const MAX_LIMIT = 100;
  * @param {unknown} value
  * @returns {number} the id, or NaN when it is not a positive integer
  */
+export function parseTaskId(value) {
+  if (typeof value === 'number') {
+    return Number.isInteger(value) && value > 0 ? value : NaN;
+  }
+  if (typeof value !== 'string' || !/^\d+$/.test(value.trim())) return NaN;
+  const parsed = Number(value);
+  return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : NaN;
+}
+
+/**
+ * Keep the stored document in a predictable shape while loading.
+ * @param {unknown} value
+ */
