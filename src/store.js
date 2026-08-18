@@ -43,3 +43,15 @@ export function parseTaskId(value) {
  * Keep the stored document in a predictable shape while loading.
  * @param {unknown} value
  */
+function isTaskLike(value) {
+  return (
+    value !== null &&
+    typeof value === 'object' &&
+    Number.isInteger(value.id) &&
+    value.id > 0 &&
+    typeof value.title === 'string' &&
+    typeof value.createdAt === 'string' &&
+    typeof value.updatedAt === 'string'
+  );
+}
+
