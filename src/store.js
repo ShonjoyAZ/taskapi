@@ -307,3 +307,4 @@ export function compareTasks(left, right, field) {
   return leftValue < rightValue ? -1 : leftValue > rightValue ? 1 : 0;
 }
 
+export { DEFAULT_LIMIT, MAX_LIMIT };
