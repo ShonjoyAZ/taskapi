@@ -285,3 +285,25 @@ export class TaskStore {
  * @param {object} right
  * @param {string} field
  */
+export function compareTasks(left, right, field) {
+  if (field === 'priority') {
+    return PRIORITY_RANK[left.priority] - PRIORITY_RANK[right.priority];
+  }
+  if (field === 'done') {
+    return Number(left.done) - Number(right.done);
+  }
+  if (field === 'id') {
+    return left.id - right.id;
+  }
+  if (field === 'dueDate') {
+    // Tasks without a due date sort after those that have one.
+    if (left.dueDate === right.dueDate) return 0;
+    if (left.dueDate === null) return 1;
+    if (right.dueDate === null) return -1;
+    return left.dueDate < right.dueDate ? -1 : 1;
+  }
+  const leftValue = String(left[field] ?? '');
+  const rightValue = String(right[field] ?? '');
+  return leftValue < rightValue ? -1 : leftValue > rightValue ? 1 : 0;
+}
+
