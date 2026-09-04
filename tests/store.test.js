@@ -174,3 +174,126 @@ test('a store without a file never touches the disk', () => {
   assert.equal(store.size, 1);
 });
 
+function seededStore() {
+  const store = new TaskStore({ now: clock() });
+  store.create({ title: 'Alpha', priority: 'low', tags: ['home'], description: 'paint the fence' });
+  store.create({ title: 'Beta', priority: 'high', tags: ['work'], done: true });
+  store.create({ title: 'Gamma', priority: 'medium', tags: ['work', 'urgent'] });
+  store.create({ title: 'Delta', priority: 'low', tags: [] });
+  return store;
+}
+
+test('list filters by done, priority, tag and free text', () => {
+  const store = seededStore();
+
+  assert.deepEqual(
+    store.list({ done: true }).items.map((task) => task.title),
+    ['Beta'],
+  );
+  assert.deepEqual(
+    store.list({ priority: 'low' }).items.map((task) => task.title).sort(),
+    ['Alpha', 'Delta'],
+  );
+  assert.deepEqual(
+    store.list({ tag: 'work' }).items.map((task) => task.title).sort(),
+    ['Beta', 'Gamma'],
+  );
+  assert.deepEqual(
+    store.list({ q: 'FENCE' }).items.map((task) => task.title),
+    ['Alpha'],
+  );
+  assert.equal(store.list({ q: 'nothing matches' }).total, 0);
+});
+
+test('list sorts by priority rank rather than alphabetically', () => {
+  const store = seededStore();
+  const ascending = store.list({ sort: 'priority', order: 'asc' }).items.map((t) => t.priority);
+  assert.deepEqual(ascending, ['low', 'low', 'medium', 'high']);
+  const descending = store.list({ sort: 'priority', order: 'desc' }).items.map((t) => t.priority);
+  assert.deepEqual(descending, ['high', 'medium', 'low', 'low']);
+});
+
+test('list sorts by title, id and createdAt in both directions', () => {
+  const store = seededStore();
+
+  assert.deepEqual(
+    store.list({ sort: 'title', order: 'asc' }).items.map((t) => t.title),
+    ['Alpha', 'Beta', 'Delta', 'Gamma'],
+  );
+  assert.deepEqual(
+    store.list({ sort: 'id', order: 'desc' }).items.map((t) => t.id),
+    [4, 3, 2, 1],
+  );
+  const newestFirst = store.list({ sort: 'createdAt', order: 'desc' }).items.map((t) => t.id);
+  assert.deepEqual(newestFirst, [4, 3, 2, 1]);
+});
+
+test('list sorts tasks without a due date last in both directions', () => {
+  const store = new TaskStore({ now: clock() });
+  store.create({ title: 'No date' });
+  store.create({ title: 'Later', dueDate: '2026-05-01' });
+  store.create({ title: 'Sooner', dueDate: '2026-02-01' });
+
+  const ascending = store.list({ sort: 'dueDate', order: 'asc' }).items.map((t) => t.title);
+  assert.deepEqual(ascending, ['Sooner', 'Later', 'No date']);
+  const descending = store.list({ sort: 'dueDate', order: 'desc' }).items.map((t) => t.title);
+  assert.deepEqual(descending, ['No date', 'Later', 'Sooner']);
+});
+
+test('list paginates while reporting the unpaginated total', () => {
+  const store = seededStore();
+  const page = store.list({ limit: 2, offset: 1, sort: 'id', order: 'asc' });
+
+  assert.equal(page.total, 4);
+  assert.equal(page.limit, 2);
+  assert.equal(page.offset, 1);
+  assert.deepEqual(page.items.map((task) => task.id), [2, 3]);
+
+  const beyond = store.list({ limit: 10, offset: 50 });
+  assert.equal(beyond.total, 4);
+  assert.deepEqual(beyond.items, []);
+});
+
+test('list defaults to newest first, twenty per page', () => {
+  const store = seededStore();
+  const page = store.list();
+  assert.equal(page.limit, 20);
+  assert.equal(page.offset, 0);
+  assert.deepEqual(page.items.map((task) => task.id), [4, 3, 2, 1]);
+});
+
+test('list rejects unusable query values', () => {
+  const store = seededStore();
+  assert.throws(() => store.list({ sort: 'password' }), RangeError);
+  assert.throws(() => store.list({ order: 'sideways' }), RangeError);
+  assert.throws(() => store.list({ limit: 0 }), RangeError);
+  assert.throws(() => store.list({ limit: 101 }), RangeError);
+  assert.throws(() => store.list({ limit: 1.5 }), RangeError);
+  assert.throws(() => store.list({ offset: -1 }), RangeError);
+});
+
+test('parseTaskId accepts positive integers only', () => {
+  assert.equal(parseTaskId('1'), 1);
+  assert.equal(parseTaskId('  42 '), 42);
+  assert.equal(parseTaskId(7), 7);
+  for (const value of ['0', '-1', '1.5', 'abc', '', '1e3', null, undefined, 0, -2, 1.5]) {
+    assert.ok(Number.isNaN(parseTaskId(value)), `expected NaN for ${JSON.stringify(value)}`);
+  }
+});
+
+test('compareTasks handles the special-cased fields', () => {
+  const a = { id: 1, title: 'a', done: false, priority: 'low', dueDate: null };
+  const b = { id: 2, title: 'b', done: true, priority: 'high', dueDate: '2026-01-01' };
+
+  assert.ok(compareTasks(a, b, 'id') < 0);
+  assert.ok(compareTasks(a, b, 'priority') < 0);
+  assert.ok(compareTasks(a, b, 'done') < 0);
+  assert.ok(compareTasks(a, b, 'dueDate') > 0);
+  assert.equal(compareTasks(a, { ...a }, 'title'), 0);
+});
+
+test('exported vocabulary stays in sync with the API contract', () => {
+  assert.deepEqual([...PRIORITIES], ['low', 'medium', 'high']);
+  assert.ok(SORTABLE_FIELDS.includes('priority'));
+  assert.ok(SORTABLE_FIELDS.includes('createdAt'));
+});
