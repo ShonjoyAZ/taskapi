@@ -44,3 +44,8 @@ async function call(baseUrl, path, options = {}) {
   return { response, body, text };
 }
 
+const jsonBody = (payload) => ({
+  headers: { 'content-type': 'application/json' },
+  body: JSON.stringify(payload),
+});
+
