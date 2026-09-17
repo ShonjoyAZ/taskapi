@@ -32,3 +32,15 @@ async function startApp(t, options = {}) {
 }
 
 /** Small fetch wrapper returning status, headers and parsed JSON. */
+async function call(baseUrl, path, options = {}) {
+  const response = await fetch(`${baseUrl}${path}`, options);
+  const text = await response.text();
+  let body;
+  try {
+    body = text === '' ? undefined : JSON.parse(text);
+  } catch {
+    body = text;
+  }
+  return { response, body, text };
+}
+
