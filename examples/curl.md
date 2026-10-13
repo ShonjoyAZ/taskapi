@@ -13,3 +13,13 @@ output. Start from a fresh data file if you want the same sequence of ids.
 export BASE=http://127.0.0.1:8098
 ```
 
+## Health
+
+```bash
+curl -s $BASE/health
+```
+
+```json
+{"status":"ok","tasks":0,"uptimeSeconds":7.493}
+```
+
