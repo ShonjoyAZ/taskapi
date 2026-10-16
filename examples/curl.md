@@ -23,3 +23,34 @@ curl -s $BASE/health
 {"status":"ok","tasks":0,"uptimeSeconds":7.493}
 ```
 
+## Create a task
+
+```bash
+curl -s -i -X POST $BASE/tasks \
+  -H 'content-type: application/json' \
+  -d '{"title":"Write the release notes","description":"Summarise the 0.9.0 changes","priority":"high","tags":["release","docs"],"dueDate":"2026-12-01"}'
+```
+
+```
+HTTP/1.1 201 Created
+x-request-id: 5c6dd666-c361-4cb5-a381-1eb5508718ab
+x-ratelimit-remaining: 118
+location: /tasks/1
+content-type: application/json; charset=utf-8
+content-length: 244
+
+{"id":1,"title":"Write the release notes","description":"Summarise the 0.9.0 changes","done":false,"priority":"high","tags":["release","docs"],"dueDate":"2026-12-01","createdAt":"2026-11-30T13:07:28.609Z","updatedAt":"2026-11-30T13:07:28.609Z"}
+```
+
+Only `title` is required:
+
+```bash
+curl -s -X POST $BASE/tasks \
+  -H 'content-type: application/json' \
+  -d '{"title":"Review the OpenAPI spec","priority":"low"}'
+```
+
+```json
+{"id":2,"title":"Review the OpenAPI spec","description":"","done":false,"priority":"low","tags":[],"dueDate":null,"createdAt":"2026-11-30T13:07:28.616Z","updatedAt":"2026-11-30T13:07:28.616Z"}
+```
+
