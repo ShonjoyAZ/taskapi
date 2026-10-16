@@ -74,3 +74,13 @@ curl -s "$BASE/tasks?q=release"
 curl -s "$BASE/tasks?sort=dueDate&order=asc&limit=5"
 ```
 
+## Read one task
+
+```bash
+curl -s $BASE/tasks/1
+```
+
+```json
+{"id":1,"title":"Write the release notes","description":"Summarise the 0.9.0 changes","done":false,"priority":"high","tags":["release","docs"],"dueDate":"2026-12-01","createdAt":"2026-11-30T13:07:28.609Z","updatedAt":"2026-11-30T13:07:28.609Z"}
+```
+
