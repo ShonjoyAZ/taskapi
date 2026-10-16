@@ -54,3 +54,23 @@ curl -s -X POST $BASE/tasks \
 {"id":2,"title":"Review the OpenAPI spec","description":"","done":false,"priority":"low","tags":[],"dueDate":null,"createdAt":"2026-11-30T13:07:28.616Z","updatedAt":"2026-11-30T13:07:28.616Z"}
 ```
 
+## List, filter, sort and paginate
+
+```bash
+curl -s "$BASE/tasks?sort=priority&order=desc&limit=20&offset=0"
+```
+
+```json
+{"items":[{"id":1,"title":"Write the release notes","description":"Summarise the 0.9.0 changes","done":false,"priority":"high","tags":["release","docs"],"dueDate":"2026-12-01","createdAt":"2026-11-30T13:07:28.609Z","updatedAt":"2026-11-30T13:07:28.609Z"},{"id":2,"title":"Review the OpenAPI spec","description":"","done":false,"priority":"low","tags":[],"dueDate":null,"createdAt":"2026-11-30T13:07:28.616Z","updatedAt":"2026-11-30T13:07:28.616Z"}],"total":2,"limit":20,"offset":0}
+```
+
+Other useful filters:
+
+```bash
+curl -s "$BASE/tasks?done=true"
+curl -s "$BASE/tasks?priority=high"
+curl -s "$BASE/tasks?tag=docs"
+curl -s "$BASE/tasks?q=release"
+curl -s "$BASE/tasks?sort=dueDate&order=asc&limit=5"
+```
+
