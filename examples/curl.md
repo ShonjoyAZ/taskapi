@@ -84,3 +84,21 @@ curl -s $BASE/tasks/1
 {"id":1,"title":"Write the release notes","description":"Summarise the 0.9.0 changes","done":false,"priority":"high","tags":["release","docs"],"dueDate":"2026-12-01","createdAt":"2026-11-30T13:07:28.609Z","updatedAt":"2026-11-30T13:07:28.609Z"}
 ```
 
+## Conditional GET (ETag / 304)
+
+Capture the ETag, then send it back:
+
+```bash
+ETAG=$(curl -s -D - -o /dev/null $BASE/tasks/1 | grep -i '^etag:' | tr -d '\r' | cut -d' ' -f2)
+echo "$ETAG"
+# "t3vKa6NiVEXtNk_Rc44-dqeK_e0"
+
+curl -s -i $BASE/tasks/1 -H "if-none-match: $ETAG" | head -3
+```
+
+```
+HTTP/1.1 304 Not Modified
+x-request-id: da40d841-edc5-4e15-983c-4147c78d162e
+x-ratelimit-remaining: 114
+```
+
