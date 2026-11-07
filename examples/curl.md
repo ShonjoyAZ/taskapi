@@ -114,3 +114,17 @@ curl -s -X PATCH $BASE/tasks/1 \
 {"id":1,"title":"Write the release notes","description":"Summarise the 0.9.0 changes","done":true,"priority":"high","tags":["release","docs"],"dueDate":"2026-12-01","createdAt":"2026-11-30T13:07:28.609Z","updatedAt":"2026-11-30T13:07:28.644Z"}
 ```
 
+## Full replacement (PUT)
+
+Omitted optional fields fall back to their defaults:
+
+```bash
+curl -s -X PUT $BASE/tasks/2 \
+  -H 'content-type: application/json' \
+  -d '{"title":"Review the OpenAPI spec","priority":"medium","tags":["docs"]}'
+```
+
+```json
+{"id":2,"title":"Review the OpenAPI spec","description":"","done":false,"priority":"medium","tags":["docs"],"dueDate":null,"createdAt":"2026-11-30T13:07:28.616Z","updatedAt":"2026-11-30T13:07:28.650Z"}
+```
+
