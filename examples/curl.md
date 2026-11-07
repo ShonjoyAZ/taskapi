@@ -102,3 +102,15 @@ x-request-id: da40d841-edc5-4e15-983c-4147c78d162e
 x-ratelimit-remaining: 114
 ```
 
+## Partial update (PATCH)
+
+```bash
+curl -s -X PATCH $BASE/tasks/1 \
+  -H 'content-type: application/json' \
+  -d '{"done":true}'
+```
+
+```json
+{"id":1,"title":"Write the release notes","description":"Summarise the 0.9.0 changes","done":true,"priority":"high","tags":["release","docs"],"dueDate":"2026-12-01","createdAt":"2026-11-30T13:07:28.609Z","updatedAt":"2026-11-30T13:07:28.644Z"}
+```
+
