@@ -128,3 +128,14 @@ curl -s -X PUT $BASE/tasks/2 \
 {"id":2,"title":"Review the OpenAPI spec","description":"","done":false,"priority":"medium","tags":["docs"],"dueDate":null,"createdAt":"2026-11-30T13:07:28.616Z","updatedAt":"2026-11-30T13:07:28.650Z"}
 ```
 
+## Delete
+
+```bash
+curl -s -i -X DELETE $BASE/tasks/2 | head -2
+```
+
+```
+HTTP/1.1 204 No Content
+x-request-id: d91261a3-b51d-4601-a444-9685f0acfcd9
+```
+
