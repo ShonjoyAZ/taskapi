@@ -139,3 +139,83 @@ HTTP/1.1 204 No Content
 x-request-id: d91261a3-b51d-4601-a444-9685f0acfcd9
 ```
 
+## Error responses
+
+Missing required field:
+
+```bash
+curl -s -X POST $BASE/tasks -H 'content-type: application/json' -d '{}'
+```
+
+```json
+{"error":{"code":"bad_request","message":"\"title\" is required","status":400,"details":{"field":"title"},"requestId":"8322ec6b-419b-4a5f-b808-b995094281d6"}}
+```
+
+Unusable value (422, not 400):
+
+```bash
+curl -s -X POST $BASE/tasks \
+  -H 'content-type: application/json' \
+  -d '{"title":"Urgent thing","priority":"urgent"}'
+```
+
+```json
+{"error":{"code":"validation_failed","message":"\"priority\" must be one of low, medium, high, got \"urgent\"","status":422,"details":{"field":"priority","allowed":["low","medium","high"]},"requestId":"b2085072-4808-4808-962a-157de5ecd6e5"}}
+```
+
+Duplicate title:
+
+```bash
+curl -s -X POST $BASE/tasks \
+  -H 'content-type: application/json' \
+  -d '{"title":"write the RELEASE notes"}'
+```
+
+```json
+{"error":{"code":"conflict","message":"Another task already uses the title \"Write the release notes\"","status":409,"details":{"field":"title","conflictingTaskId":1},"requestId":"a88d5945-cc41-4992-9320-3bd4dde66f59"}}
+```
+
+Unknown id:
+
+```bash
+curl -s $BASE/tasks/999
+```
+
+```json
+{"error":{"code":"not_found","message":"Task 999 not found","status":404,"requestId":"1e7e2b62-0284-47f5-b6b9-b5339eaafb40"}}
+```
+
+Wrong method (note the `allow` header):
+
+```bash
+curl -s -i -X DELETE $BASE/tasks | head -5
+```
+
+```
+HTTP/1.1 405 Method Not Allowed
+x-request-id: 770739d2-f49c-4713-b6ad-c84bca1e2c6e
+x-ratelimit-remaining: 106
+content-type: application/json; charset=utf-8
+allow: GET, POST, HEAD
+```
+
+Non-numeric id:
+
+```bash
+curl -s $BASE/tasks/abc
+```
+
+```json
+{"error":{"code":"bad_request","message":"Task id must be a positive integer, got \"abc\"","status":400,"details":{"parameter":"id","received":"abc"},"requestId":"742bb81a-ff22-4f0c-8350-cb0c3f592393"}}
+```
+
+Malformed JSON:
+
+```bash
+curl -s -X POST $BASE/tasks -H 'content-type: application/json' -d '{"title": '
+```
+
+```json
+{"error":{"code":"bad_request","message":"Request body is not valid JSON","status":400,"requestId":"cf3be201-de0b-4914-9c2d-efb37ccb69da"}}
+```
+
