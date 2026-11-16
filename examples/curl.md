@@ -238,3 +238,45 @@ access-control-expose-headers: etag, location, x-request-id, x-ratelimit-remaini
 access-control-max-age: 600
 ```
 
+## Rate limiting
+
+The default bucket allows 120 requests with a refill of 30 per second. To make
+the behaviour visible in one command, start the server with a tiny bucket:
+
+```bash
+PORT=8096 TASKAPI_DATA=/tmp/taskapi-curl/tasks.json \
+  TASKAPI_RATE_CAPACITY=5 TASKAPI_RATE_REFILL=0.001 npm start
+```
+
+Then send eight requests:
+
+```bash
+for i in $(seq 1 8); do
+  curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:8096/health
+done | sort | uniq -c
+```
+
+```
+      5 200
+      3 429
+```
+
+The rejected responses carry `retry-after` and a `retryAfter` detail:
+
+```bash
+curl -s -i http://127.0.0.1:8096/health | head -6
+```
+
+```
+HTTP/1.1 429 Too Many Requests
+x-request-id: 86547ab2-d815-4354-8659-64c99497bb7b
+content-type: application/json; charset=utf-8
+retry-after: 1000
+content-length: 210
+Date: Mon, 30 Nov 2026 13:08:27 GMT
+```
+
+```json
+{"error":{"code":"too_many_requests","message":"Too many requests, slow down","status":429,"details":{"retryAfter":1000,"capacity":5,"refillPerSecond":0.001},"requestId":"32f4f072-9510-40f3-9485-98e8b9248acd"}}
+```
+
