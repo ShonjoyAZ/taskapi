@@ -219,3 +219,22 @@ curl -s -X POST $BASE/tasks -H 'content-type: application/json' -d '{"title": '
 {"error":{"code":"bad_request","message":"Request body is not valid JSON","status":400,"requestId":"cf3be201-de0b-4914-9c2d-efb37ccb69da"}}
 ```
 
+## CORS preflight
+
+```bash
+curl -s -i -X OPTIONS $BASE/tasks \
+  -H 'Origin: http://localhost:5173' \
+  -H 'Access-Control-Request-Method: POST' | head -8
+```
+
+```
+HTTP/1.1 204 No Content
+x-request-id: bf03937b-1ffa-411c-aeeb-a1c3b8efdf90
+vary: origin
+access-control-allow-origin: http://localhost:5173
+access-control-allow-methods: GET, POST, PUT, PATCH, DELETE, OPTIONS
+access-control-allow-headers: content-type, if-none-match, x-request-id
+access-control-expose-headers: etag, location, x-request-id, x-ratelimit-remaining
+access-control-max-age: 600
+```
+
