@@ -280,3 +280,17 @@ Date: Mon, 30 Nov 2026 13:08:27 GMT
 {"error":{"code":"too_many_requests","message":"Too many requests, slow down","status":429,"details":{"retryAfter":1000,"capacity":5,"refillPerSecond":0.001},"requestId":"32f4f072-9510-40f3-9485-98e8b9248acd"}}
 ```
 
+## Oversized body
+
+The default limit is 64 KiB (65536 bytes). A larger body is refused before it
+is parsed:
+
+```bash
+python3 -c "import json;print(json.dumps({'title':'x'*70000}))" > /tmp/big.json
+curl -s -X POST $BASE/tasks -H 'content-type: application/json' --data-binary @/tmp/big.json
+```
+
+```json
+{"error":{"code":"payload_too_large","message":"Request body must be at most 65536 bytes","status":413,"requestId":"9676e08d-45db-4b02-9490-622b66974d95"}}
+```
+
