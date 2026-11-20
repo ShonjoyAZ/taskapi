@@ -294,3 +294,18 @@ curl -s -X POST $BASE/tasks -H 'content-type: application/json' --data-binary @/
 {"error":{"code":"payload_too_large","message":"Request body must be at most 65536 bytes","status":413,"requestId":"9676e08d-45db-4b02-9490-622b66974d95"}}
 ```
 
+## HEAD request
+
+`HEAD` reuses the `GET` handler and returns the headers only:
+
+```bash
+curl -s -I $BASE/tasks | head -5
+```
+
+```
+HTTP/1.1 200 OK
+x-request-id: 76373e52-2834-488c-bb47-cebc7d75544a
+x-ratelimit-remaining: 117
+etag: "cqY_nn7ue3XMIsEhOOkw-89Ticg"
+cache-control: no-cache
+```
