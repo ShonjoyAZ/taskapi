@@ -11,7 +11,7 @@ A task REST API in plain Node.js: no framework, no database, no dependencies.
 `taskapi` is a complete CRUD service written against `node:http`, `node:fs` and
 `node:crypto` only. It is meant to be read: a small pattern router, a JSON-file
 store with atomic writes, request logging with durations, ETags, a token bucket
-and a central error envelope — about 1,650 lines of source (JSDoc
+and a central error envelope - about 1,650 lines of source (JSDoc
 included) and 860 lines of tests.
 
 ## Features
@@ -182,7 +182,7 @@ lives in [`examples/curl.md`](examples/curl.md).
 **Router.** `src/router.js` compiles `/tasks/:id` into literal and parameter
 segments and matches segment counts exactly. It distinguishes "no such path"
 (404) from "wrong method" (405) by collecting every route that matches the path
-first, then looking for the method — which also lets it emit a correct `allow`
+first, then looking for the method - which also lets it emit a correct `allow`
 header and treat `HEAD` as `GET`.
 
 **Store.** `src/store.js` keeps tasks in a `Map` and persists the whole
@@ -232,11 +232,11 @@ npm test
 
 The suite uses only `node:test` and `node:assert`:
 
-- `tests/store.test.js` — ids, defaults, atomic persistence, reload, filters,
+- `tests/store.test.js` - ids, defaults, atomic persistence, reload, filters,
   sort order across every sortable field, pagination, query validation.
-- `tests/router.test.js` — literal and parameter matching, decoding, 404 vs 405,
+- `tests/router.test.js` - literal and parameter matching, decoding, 404 vs 405,
   `allow` headers, `HEAD` fallback, registration errors.
-- `tests/api.test.js` — real HTTP against a server on port 0 with a temp data
+- `tests/api.test.js` - real HTTP against a server on port 0 with a temp data
   file: CRUD, PATCH/PUT semantics, 400/404/405/409/413/422/429, ETag/304,
   HEAD, CORS, request ids, persistence across instances, `readConfig`.
 
